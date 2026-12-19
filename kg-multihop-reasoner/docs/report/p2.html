@@ -1,0 +1,198 @@
+<h1 id="section-4">第三章　系统设计</h1>
+
+<h2 id="section-4-1">3.1 需求分析</h2>
+
+<p>系统的目标用户是设备运维人员，使用场景是"设备出现异常后，需要快速且可核对地知道原因、措施、所需备件与责任人"。由此导出四条功能需求与三条非功能需求。</p>
+
+<p><strong>功能需求。</strong>（1）支持自然语言提问，能识别问句中的设备、症状实体与疑问焦点（问的是原因、措施、备件还是责任人）；（2）支持 1～5 跳推理，能处理"深层追问"（如"智能电表电池鼓包，最终需要哪个备件"需要 4 跳）；（3）答案必须附带证据链，且证据链中每条边都真实存在于图谱中；（4）当知识不足时，必须明确报告"没有找到"，不得编造。</p>
+
+<p><strong>非功能需求。</strong>（1）可复现：给定同一问句与同一策略，结果与扩展顺序必须一致，便于答辩演示与调试；（2）可对比：能在线切换不同搜索策略并看到差异，使"算法差异"可见；（3）轻量：仅依赖 Python 标准库，无需安装图数据库或深度学习框架，保证在任意教学机上可运行。</p>
+
+<h2 id="section-4-2">3.2 总体架构</h2>
+
+<p>系统分为五层，自下而上依次是数据层、算法层、智能体层、服务层与展示层，如图 3-1 所示。数据层负责图谱构建与查询定义；算法层包含七类搜索策略、启发函数、遗传算法与学习模型；智能体层负责把"问句→答案"串成闭环并处理失败；服务层用标准库 http.server 暴露 REST 接口；展示层是单页工作台。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/figures/fig_architecture.png" width="560" alt="系统总体架构"></p>
+<figcaption><p>图 3-1　系统总体架构</p></figcaption>
+</figure>
+
+<p>架构上有两个刻意的取舍。第一，把"可审计的硬环节"与"可由大模型替换的软环节"分开：查询解析、路径搜索、约束校验、证据链生成全部由确定性算法完成，保证结果可复现；只有"把问句解析成结构化查询"和"把证据链写成自然语言"两处留给语言模型，Demo 中用规则与模板实现，替换成大模型调用不影响其余流程。第二，算法层不依赖具体数据：所有搜索算法只面向"出边枚举 + 目标测试"两个接口，因此同一套算法既能跑本文的设备运维图谱，也能换到别的领域图上。</p>
+
+<h2 id="section-4-3">3.3 知识图谱设计</h2>
+
+<h3>3.3.1 实体与关系模式</h3>
+
+<p>图谱围绕"设备发生故障"这一事件链设计，共 12 类实体、13 类基础关系。实体类型的选取遵循"一条推理链上各环节各成一类"的原则：设备（7）→ 部件（10）→ 症状（12）→ 原因（12）→ 措施（12）→ 备件（6），另有角色（1）、系统（3）、环境（3）、文档（10）、工单（6）、厂商（3）作为旁支与噪声。关系则直接对应推理链上的边：hasPart（组成）、shows（出现症状）、causedBy（由…引起）、fixedBy（处置措施）、needsPart（需要备件）、executedBy（执行角色）、handledIn（归档于系统）、occursIn（发生于环境）、monitoredBy（监控角色）、deploys（部署）、stores（存放）、similarTo（相似）。</p>
+
+<p>为了让推理链可以从任意方向走通（例如"哪些处置措施会用到风扇组件"需要逆向走 needsPart），系统在加载时为 13 类基础关系自动派生逆关系（partOf、symptomOf、causes、fixes、usedBy、executes、contains、hosts、monitors、deployedOn、stocks 等），反向边 146 条，总边数 329 条，平均出度 7.74。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/figures/fig_subgraph.png" width="560" alt="一条4跳推理路径"></p>
+<figcaption><p>图 3-2　图谱中的一条 4 跳推理链及其关系约束</p></figcaption>
+</figure>
+
+<p>图 3-2 给出了一条典型推理链：从设备"智能巡检终端"出发，经"出现症状→设备高温"、"由…引起→散热不良"、"处置措施→清理风道"、"执行角色→运维工程师"四跳得到责任人。这条链体现了约束设计的必要性：如果问句问的是"应该由谁处理"，则末跳关系必须是 executedBy，中间任何一跳走了 hasDoc 或 hasTicket（指向文档、工单）都不可能到达"角色"类型实体。文档、工单、厂商这三类实体在图谱中"只进不出"（只有入边，没有指向其他业务实体的出边），是天然的噪声分支，用来检验启发式是否能正确剪枝。</p>
+
+<h3>3.3.2 评测基准</h3>
+
+<p>20 条查询覆盖 1～5 跳、六种答案类型，每条查询都用深度优先枚举出全部标准答案路径（金标准），并记录理论最短跳数。表 3-1 列出其中 8 条，可看出问句的难度梯度：单跳查询（Q03、Q12）考的是"能不能正确识别答案类型"，四跳以上查询（Q09、Q13）考的是"能不能在分支中坚持走正确的方向"。</p>
+
+<table>
+<caption>表 3-1　多跳查询基准示例（节选 8 条）</caption>
+<thead>
+<tr><th class="c" style="width:8%">编号</th><th style="width:38%">问句</th><th class="c" style="width:14%">起点 → 答案类型</th><th class="c" style="width:9%">最短跳数</th><th class="c" style="width:9%">标准答案数</th><th class="c">划分</th></tr>
+</thead>
+<tbody>
+<tr><td class="c">Q01</td><td>智能巡检终端出现设备高温，可能是什么原因？</td><td class="c">终端 → 原因</td><td class="c">2</td><td class="c">5</td><td class="c">测试</td></tr>
+<tr><td class="c">Q04</td><td>电池鼓包需要准备哪些备件？</td><td class="c">电池鼓包 → 备件</td><td class="c">3</td><td class="c">1</td><td class="c">训练</td></tr>
+<tr><td class="c">Q06</td><td>风扇停转应该怎么处置？</td><td class="c">风扇停转 → 措施</td><td class="c">2</td><td class="c">2</td><td class="c">测试</td></tr>
+<tr><td class="c">Q07</td><td>工业网关通信中断，可能的原因有哪些？</td><td class="c">工业网关 → 原因</td><td class="c">3</td><td class="c">7</td><td class="c">训练</td></tr>
+<tr><td class="c">Q09</td><td>智能电表电池鼓包，最终需要哪个备件？</td><td class="c">智能电表 → 备件</td><td class="c">4</td><td class="c">1</td><td class="c">训练</td></tr>
+<tr><td class="c">Q12</td><td>频繁重启可能的原因是什么？</td><td class="c">频繁重启 → 原因</td><td class="c">1</td><td class="c">3</td><td class="c">训练</td></tr>
+<tr><td class="c">Q13</td><td>机房A 中的边缘服务器温度告警，应该由谁处理？</td><td class="c">机房A → 角色</td><td class="c">5</td><td class="c">1</td><td class="c">测试</td></tr>
+<tr><td class="c">Q20</td><td>哪些处置措施会用到风扇组件这个备件？</td><td class="c">风扇组件 → 措施</td><td class="c">1</td><td class="c">2</td><td class="c">训练</td></tr>
+</tbody>
+</table>
+
+<h2 id="section-4-4">3.4 智能体执行闭环</h2>
+
+<p>智能体的主循环为"解析 → 规划 → 校验 → 解释"，失败时进入"反思"分支，如图 3-3 所示。每一步都记录耗时与关键量（扩展节点数、跳数），既用于性能分析，也让演示界面能展示"算法在做什么"。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/figures/fig_agent_loop.png" width="560" alt="智能体执行闭环"></p>
+<figcaption><p>图 3-3　推理智能体的执行闭环</p></figcaption>
+</figure>
+
+<p><strong>解析。</strong>用词典最长匹配在问句中链接实体提及，若有多个候选则取先出现者作为起点，其余作为关键实体约束（途经点）；答案类型由"疑问焦点"决定，规则表按"哪里/谁/什么措施/什么备件/什么原因"等关键词映射到目标类型与允许的末跳关系集合，并按关键词在句中出现的位置取最靠后者——因为中文问句的疑问焦点通常落在句末。</p>
+
+<p><strong>规划。</strong>把解析结果封装为 1.2 节的五元组 Q，调用选定的搜索策略。跳数上限由答案类型给定（如"角色"类答案往往在链条末端，允许 5 跳），也可由用户在界面上手动收紧，用于复现"预算不足导致失败"的场景。</p>
+
+<p><strong>校验。</strong>对搜索返回的路径做三项硬检查：路径无重复实体、每条边都在图谱中、终点满足类型与末跳关系约束。校验不通过则视为失败，绝不把"看起来像"的路径当作答案——这是与生成式方法最本质的区别。</p>
+
+<p><strong>解释。</strong>把路径转写为"实体—(关系)→实体"的证据链，并按答案类型套用句式模板（如"该处置应由「运维工程师」执行"），末尾附上可选处置、所需备件、执行角色等延伸信息。</p>
+
+<h2 id="section-4-5">3.5 关键实体约束与分段搜索</h2>
+
+<p>有些问句里出现两个实体，但只有一个是"起点"，另一个是必经的中间站。例如"机房A 中的边缘服务器温度告警，应该由谁处理？"中，"机房A"是起点，"过热告警"是途经点，"运维工程师"才是答案。若忽略途经点，从"机房A"出发的五跳搜索会同时展开"部署→边缘服务器→…"与"监控→…"等多条支路，且终点可能停在任意一个"角色"上，答案未必与问句语义相符。</p>
+
+<p>为此系统实现了分段搜索：当解析出关键实体 p 时，先在较小跳数预算内求 h→p 的最短路径，把它固定为前缀，再从 p 出发以剩余预算求解 τ 类答案，最后把两段拼接并重新校验。这样做的收益有两方面：一是约束更强，答案必然经过 p，语义更贴合问句；二是搜索空间被切分，前缀搜索与后半段搜索各自规模都更小。代价是前缀一旦求错就无法回退，因此只在 p 被明确识别时才启用，并保留"拼接后校验失败则退回整体搜索"的兜底。</p>
+
+<h2 id="section-4-6">3.6 反思与优雅降级</h2>
+
+<p>智能体与"跑一次搜索就返回"的程序的区别在于：失败时它会退一步检查前提。系统设置两级反思。</p>
+
+<p><strong>一级反思：怀疑策略。</strong>主策略未找到路径时，先用广度优先搜索在同一约束下再跑一次。若 BFS 能找到而原策略找不到，说明是策略问题（如 DFS 扎进了死分支、MCTS 预算不足），此时直接采用 BFS 的结果；若 BFS 也找不到，说明问题不在策略，进入二级反思。</p>
+
+<p><strong>二级反思：怀疑约束。</strong>把跳数上限放宽 2 跳后重新规划。若此时找到路径，则说明原预算过紧，回答时明确说明"已放宽跳数"，让使用者知道结论超出了原先的假设；若仍失败，则判定为知识不足，返回失败并给出可核对的说明（"在 7 跳以内未找到满足「备件」类答案的路径"），而不是编造一个最接近的实体。</p>
+
+<table class="note">
+<tr><td>
+<p><strong>设计要点：</strong>反思的每一步都要留下痕迹。系统把"反思-策略回退""反思-放宽约束"作为独立步骤记入执行轨迹，界面据此显示黄色的反思提示。这样"智能体想过什么"是可见的——这既是可解释性的要求，也是本报告能把"反思"作为实验对象进行定量分析的前提。</p>
+</td></tr>
+</table>
+
+<h1 id="section-5">第四章　系统实现</h1>
+
+<h2 id="section-5-1">4.1 工程结构与运行方式</h2>
+
+<p>工程共 9 个 Python 模块、约 2100 行代码（不含数据定义与前端），另有 20 条单元测试。遵守"仅标准库"的约束：图结构用字典与列表、优先队列用 heapq、Web 服务用 http.server、逻辑回归与决策树全部手写，不依赖 numpy/scikit-learn。这样做的原因有二：一是教学上需要看清算法每一步在做什么，调库会掩盖细节；二是保证在任何只装了 Python 的教学机上都能一键运行。</p>
+
+<table>
+<caption>表 4-1　工程模块与职责</caption>
+<thead>
+<tr><th style="width:26%">模块</th><th class="c" style="width:10%">行数</th><th>职责</th></tr>
+</thead>
+<tbody>
+<tr><td>kg_reasoner/kg.py</td><td class="c">541</td><td>实体/关系模式、三元组数据、图谱类（出边、度数、逆边派生）、20 条查询定义</td></tr>
+<tr><td>kg_reasoner/search.py</td><td class="c">237</td><td>BFS / DFS / UCS / 贪心 / A* / 加权 A*，结果封装与节点名转换</td></tr>
+<tr><td>kg_reasoner/heuristics.py</td><td class="c">145</td><td>特征抽取器、线性启发函数（概率型/距离型）、零启发、类型启发</td></tr>
+<tr><td>kg_reasoner/mcts.py</td><td class="c">161</td><td>UCT 树搜索、启发式偏置 rollout、预算与探索系数配置</td></tr>
+<tr><td>kg_reasoner/ga.py</td><td class="c">159</td><td>实数编码遗传算法：锦标赛、BLX-α、高斯变异、精英保留</td></tr>
+<tr><td>kg_reasoner/ml.py</td><td class="c">304</td><td>样本构造、逻辑回归、决策树 ID3、指标计算、标准答案枚举</td></tr>
+<tr><td>kg_reasoner/agent.py</td><td class="c">310</td><td>解析、规划、校验、解释、反思；关键实体分段搜索</td></tr>
+<tr><td>kg_reasoner/bench.py</td><td class="c">242</td><td>批量实验：训练模型、14 组策略对比、MCTS 网格、GA、轨迹导出</td></tr>
+<tr><td>kg_reasoner/server.py</td><td class="c">214</td><td>REST 接口与静态资源服务</td></tr>
+</tbody>
+</table>
+
+<p>运行方式为三条命令：<code>python -m kg_reasoner.bench</code> 跑全部实验并写出 results.json；<code>python -m kg_reasoner.server 8899</code> 启动工作台；<code>python -m unittest discover -s tests</code> 跑单元测试。三者互不依赖，实验产物被服务端直接读取，因此界面上看到的数字与报告中的数字来自同一份结果文件。</p>
+
+<h2 id="section-5-2">4.2 搜索层实现</h2>
+
+<p>所有搜索共享同一套骨架：优先队列元素为 (f, 序号, 实体, g, 进入关系)，其中"序号"是单调递增的计数器，用于在同 f 值时保持确定的弹出顺序——这一点对可复现性很重要，Python 的 heapq 在元素比较会退化到第二项时若没有序号会因实体不可比较而报错，同时也让"同一查询两次运行的扩展顺序完全一致"。</p>
+
+<p>代码 4-1 给出 A* 的核心循环。可注意三处细节：一是 <code>closed</code> 集合保证每个实体只扩展一次（因为边代价同为 1，重复扩展不会带来更优的 g）；二是 <code>best_g</code> 做松弛，只有在更短路径出现时才重新入队；三是目标测试放在"弹出"而非"生成"处，这是保证 A* 最优性的标准做法——若在生成时判目标，返回的是"第一个被生成的目标"，在 h 不可采纳时会次优。</p>
+
+<p class="code-cap">代码 4-1　A* 主循环（kg_reasoner/search.py）</p>
+<pre><p>def astar(kg, query, heuristic=None, weight=1.0, max_expansions=200000,<br>          algo_name=&quot;astar&quot;, **kw):<br>    &quot;&quot;&quot;A*：f = g + w·h。w=1 且 h 可采纳时最优；w&gt;1 为加权 A*。&quot;&quot;&quot;<br>    t0 = time.perf_counter()<br>    start = query.head<br>    counter = 0<br>    pq = [(0.0, counter, start, 0, None)]<br>    parent = {start: None}<br>    best_g = {start: 0}<br>    closed = set()<br>    expanded = 0<br>    order = []<br>    while pq:<br>        f, _, node, g, in_rel = heapq.heappop(pq)<br>        if node in closed:<br>            continue<br>        closed.add(node)<br>        expanded += 1<br>        order.append(node)<br>        if expanded &gt; max_expansions:<br>            break<br>        if query.is_goal(kg, node, in_rel, g):<br>            return _mk_result(algo_name, query, kg, True, _rebuild(parent, node),<br>                              expanded, (time.perf_counter() - t0) * 1000,<br>                              {&quot;order&quot;: order, &quot;weight&quot;: weight})<br>        if g &gt;= query.max_hops:<br>            continue<br>        for rel, nxt in kg.out_edges(node):<br>            ng = g + 1<br>            if nxt in closed or ng &gt;= best_g.get(nxt, 10 ** 9):<br>                continue<br>            best_g[nxt] = ng<br>            parent[nxt] = (node, rel)<br>            h = _h(heuristic, kg, query, nxt, rel, ng, node)<br>            counter += 1<br>            heapq.heappush(pq, (ng + weight * h, counter, nxt, ng, rel))<br>    return _mk_result(algo_name, query, kg, False, [], expanded,</p></pre>
+
+<p>加权 A* 与 A* 共用这段代码，差别只在 f=g+w·h 中的 w：w=1 时为标准 A*，w&gt;1 时 h 被放大，搜索更倾向于沿启发值小的方向走，速度更快但可能不是最短路径。这一行参数是 5.4 节权衡实验的全部实现依据。</p>
+
+<h2 id="section-5-3">4.3 蒙特卡洛树搜索实现</h2>
+
+<p>MCTS 的节点记录 (路径, 深度, 父节点, 入边, 未展开边, 子节点, 访问次数 N, 累积回报 Q)。每轮迭代依次执行选择、扩展、模拟、回传，代码 4-2 给出选择与模拟两段。</p>
+
+<p class="code-cap">代码 4-2　MCTS 的 UCT 选择与启发式偏置 rollout（kg_reasoner/mcts.py）</p>
+<pre><p>    def _uct(self, child, parent_visits):<br>        if child.N == 0:<br>            return float(&quot;inf&quot;)<br>        exploit = child.Q / child.N<br>        explore = self.c * math.sqrt(math.log(parent_visits + 1) / child.N)<br>        return exploit + explore<br>&nbsp;<br>    def _select(self, node):<br>        while node.untried == [] and node.children:<br>            best = None<br>            best_v = -1e18<br>            for ch in node.children.values():<br>                v = self._uct(ch, node.N)<br>                if v &gt; best_v:<br>                    best_v, best = v, ch<br>            node = best<br>            if node.is_goal:<br>                break<br>        return node<br>&nbsp;<br>    def _rollout(self, node):<br>        &quot;&quot;&quot;启发式偏置的随机游走，返回 (reward, 是否到达目标, 终点)。&quot;&quot;&quot;<br>        path = list(node.path)<br>        cur = path[-1][0]<br>        depth = node.depth<br>        rel = node.in_rel<br>        while depth &lt; self.q.max_hops:<br>            seen = {pp[0] for pp in path}<br>            edges = [(r, n) for r, n in self.kg.out_edges(cur) if n not in seen]<br>            if not edges:<br>                break<br>            # 按启发值做加权随机（值越小越可能被选中）<br>            scores = []<br>            for r, n in edges:<br>                hv = (self.h.score(self.kg, self.q, n, r, depth + 1, cur)<br>                      if self.h else 1.0)<br>                scores.append(max(1e-6, 1.0 / (1.0 + hv)))<br>            total = sum(scores)<br>            pick = self.rnd.random() * total<br>            acc = 0.0<br>            chosen = edges[-1]<br>            for (r, n), s in zip(edges, scores):<br>                acc += s<br>                if acc &gt;= pick:<br>                    chosen = (r, n)<br>                    break<br>            rel, nxt = chosen<br>            path.append((nxt, rel))<br>            cur, depth = nxt, depth + 1<br>            if self.q.is_goal(self.kg, cur, rel, depth):<br>                return 1.0 - 0.05 * depth, True, path<br>        return 0.0, False, path</p></pre>
+
+<p>两处实现细节值得说明。第一，rollout 不是完全随机的：如果按均匀分布抽样，五跳内命中目标的概率极低，绝大多数模拟都以 0 回报结束，Q 值几乎全为 0，UCT 退化为"轮流访问"。按 1/(1+h) 加权后，模拟阶段的游走被启发式引导，回报信号才具有区分度。第二，回报设计为 1−0.05·depth 而非固定 1，使"更短的解"获得更高回报，从而在概率意义上偏好最优路径——这对应 5.7 节中 MCTS 找到的路径跳数与 A* 一致的现象。</p>
+
+<h2 id="section-5-4">4.4 遗传算法实现</h2>
+
+<p>遗传算法的实现重点在"适应度必须与最终评价口径一致"。因为 A* 的效率对权重极度敏感，且权重变化会改变弹出顺序，适应度函数直接调用生产用的 <code>astar()</code>，在训练查询上统计成功率、扩展量与跳数，而不是用某种代理损失。为保证实验效率，对权重向量做了三位小数的缓存键，相同个体不重复评估，全程评估次数 526 次。</p>
+
+<p class="code-cap">代码 4-3　适应度评估与 BLX-α 交叉（kg_reasoner/ga.py）</p>
+<pre><p>    def _eval(self, genome):<br>        key = tuple(round(g, 3) for g in genome)<br>        if key in self.cache:<br>            return self.cache[key]<br>        h = LinearHeuristic(weights=genome, extractor=self.extractor)<br>        succ, expanded, hops = 0, 0, 0<br>        for q in self.queries:<br>            res = S.astar(self.kg, q, heuristic=h)<br>            if res[&quot;success&quot;]:<br>                succ += 1<br>                expanded += res[&quot;expanded&quot;]<br>                hops += res[&quot;hops&quot;]<br>            else:<br>                expanded += 50        # 失败惩罚<br>                hops += q.max_hops<br>        n = len(self.queries)<br>        rate = succ / n<br>        avg_exp = expanded / n<br>        avg_hop = hops / n<br>        # 适应度包含稀疏正则项，避免进化出难以解释的极端权重<br>        reg = 0.5 * sum(abs(g) for g in genome) / len(genome)<br>        fit = 60.0 * rate - 1.8 * avg_exp - 4.0 * avg_hop - reg<br>    # ……（写入缓存、返回统计）<br>&nbsp;<br># ...<br>&nbsp;<br>    def _crossover(self, a, b):<br>        if self.rnd.random() &gt; self.cfg.crossover:<br>            return list(a), list(b)<br>        c1, c2 = [], []<br>        for ga, gb in zip(a, b):<br>            alpha = self.rnd.uniform(-0.15, 1.15)      # BLX-α<br>            v1 = ga + alpha * (gb - ga)<br>            v2 = gb + (1 - alpha) * (ga - gb)<br>            c1.append(v1)<br>            c2.append(v2)<br>        return c1, c2</p></pre>
+
+<p>适应度中三项系数的相对大小决定了进化方向：成功率系数 60 远大于代价项，保证"先答对"；扩展量系数 1.8 与跳数系数 4.0 的比例意味着"少走一跳"约等于"少扩展 2.2 个节点"，这与 5.2 节实测的代价比例大致相符。稀疏正则的作用在实验中被观察到：不加重整时，GA 倾向于把某一个特征权重推到 ±4 的边界（用单特征做硬判定），加正则后权重分布更平缓，可解释性更好。</p>
+
+<h2 id="section-5-5">4.5 学习型启发式实现</h2>
+
+<p>特征抽取器在构造时预先统计两个先验：类型先验（各类型实体在标准答案中出现的比例）与关系先验（各关系作为末跳的比例），二者都从训练查询的金标准路径统计而来，不涉及测试集，避免信息泄漏。启发函数本身只是两次向量内积，代码很短，但其两种模式决定了 A* 的性质。</p>
+
+<p class="code-cap">代码 4-4　特征抽取与启发值计算（kg_reasoner/heuristics.py）</p>
+<pre><p>    def features(self, kg, query, node, rel, depth, prev_rel=None):<br>        type_match = 1.0 if kg.etype(node) == query.target_type else 0.0<br>        if query.allow_last:<br>            rel_match = 1.0 if rel in query.allow_last else 0.0<br>        else:<br>            rel_match = 1.0 if rel is not None else 0.0<br>        tp = self.type_prior.get(kg.etype(node), self.global_prior)<br>        rp = self.rel_prior.get(rel, self.global_prior) if rel else self.global_prior<br>        deg = math.log1p(kg.degree(node)) / math.log1p(self.max_deg * 2)<br>        hop = min(1.0, depth / float(query.max_hops))<br>        return [type_match, rel_match, tp, rp, deg, hop]<br>&nbsp;<br>    def score(self, kg, query, node, rel, depth, prev=None):<br>        x = self.extractor.features(kg, query, node, rel, depth, prev)<br>        z = sum(w * v for w, v in zip(self.weights, x))<br>        fail = 1.0 - sigmoid(z)          # 失败概率<br>        self.calls += 1<br>        if self.mode == &quot;prob&quot;:<br>            return max(0.0, min(1.0, fail))<br>        room = max(0, query.max_hops - depth)<br>        return max(0.0, min(float(room), fail * room))</p></pre>
+
+<p>这段代码解释了一个容易被忽略的现象：<strong>同一个模型、同一组权重，仅因折算方式不同，A* 的扩展量就相差将近一倍</strong>（19.4 → 10.3，见 5.2 节）。概率型 h∈[0,1] 而每跳真实代价为 1，h 的差异被 g 的增长淹没，优先队列实际上近似按层序工作，故扩展量接近 BFS；距离型把失败概率放大为"还要走几跳"，h 的量级与 g 可比，才真正起到导航作用。这提醒我们：可采纳性是"保证最优"的充分条件，但不是"提高效率"的充分条件，二者需要在实现层面显式权衡。</p>
+
+<h2 id="section-5-6">4.6 服务层与可视化工作台</h2>
+
+<p>服务端用标准库 <code>http.server</code> 实现四个接口：<code>/api/meta</code> 返回图谱统计、关系词表与示例问句；<code>/api/reason</code> 接收问句与策略参数，返回完整执行轨迹；<code>/api/bench</code> 返回 results.json 中的对比数据；<code>/api/results</code> 返回模型与进化结果。前端为单页应用，用 canvas 手绘图表，不引入任何前端框架与 CDN 资源，断网也能演示。</p>
+
+<p>工作台分四个页签，分别对应"用、比、进化、看模型"四种使用视角。图 4-1 是推理工作台：左侧输入问句并切换策略、调整跳数预算，右侧给出结论、证据链、扩展轨迹与反思维度。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/shots/shot_workbench.png" width="580" alt="推理工作台"></p>
+<figcaption><p>图 4-1　推理工作台：结论、证据链与搜索轨迹</p></figcaption>
+</figure>
+
+<p>界面中"搜索轨迹"一栏把 A* 的扩展顺序按编号列出，命中的路径节点用绿色标出。它的价值在于把"扩展量"这个抽象指标变成可视化对象：同一个问句，切到 BFS 时会看到列表明显变长且命中节点出现得更晚，切到 A* 时命中节点排在前几位。这让"启发式在剪枝"变得可被观察，而不只是表格里的一个数字。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/shots/shot_compare.png" width="580" alt="算法对比页"></p>
+<figcaption><p>图 4-2　算法对比页：扩展量与命中率/最优率</p></figcaption>
+</figure>
+
+<p>图 4-2 把 5.2 节的对比实验搬到界面上：左侧横向柱状图为各策略的平均扩展量，右侧分组柱状图同时给出命中率与最优率，一眼可以看出"扩展最少的策略不一定最可靠"（如加权 A* 扩展少但最优率下降，DFS 扩展多且命中率最低）。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/shots/shot_evolve.png" width="580" alt="参数进化页"></p>
+<figcaption><p>图 4-3　参数进化页：适应度收敛曲线与最优权重</p></figcaption>
+</figure>
+
+<p>图 4-3 展示遗传算法的收敛过程：曲线在第 0～3 代快速爬升，之后进入平台期；下方表格列出每一代最优个体的 6 维权重，可对比"默认权重—逻辑回归拟合—GA 进化"三者的差异。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/shots/shot_model.png" width="580" alt="模型评估页"></p>
+<figcaption><p>图 4-4　模型评估页：指标、混淆矩阵与决策树规则</p></figcaption>
+</figure>
+
+<p>图 4-4 是学习环节的"体检报告"：三个指标卡给出准确率、F1 与 AUC，混淆矩阵对比两个模型，右侧列出决策树提取出的部分规则。规则以可读的合取式呈现（如"关系先验&gt;0.05 且 已用跳数比≤0.5 且 关系先验≤0.18 → 正例率 0.885"），使"模型学到了什么"可以被人工审阅。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/shots/shot_reflect.png" width="580" alt="反思演示"></p>
+<figcaption><p>图 4-5　反思演示：跳数预算不足时的策略回退与约束放宽</p></figcaption>
+</figure>
+
+<p>图 4-5 是反思机制的演示：把跳数预算收紧到 3 跳并选用 DFS，搜索失败后界面依次显示两条反思提示（回退 BFS 复核、放宽跳数 3→5），随后给出正确结论。整个过程的耗时被记录在步骤列表中（本例合计 7.3 ms），说明"反思"的代价远小于一次误答的代价。</p>

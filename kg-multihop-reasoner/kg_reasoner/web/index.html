@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识图谱多跳推理智能体 · A*/MCTS + 遗传算法</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">KG</div>
+    <div>
+      <h1>知识图谱多跳推理智能体</h1>
+      <p>A* / MCTS 启发式搜索 · 遗传算法参数进化 · 学习型启发函数</p>
+    </div>
+  </div>
+  <div class="meta" id="meta">
+    <span><b id="m-ent">-</b> 实体</span>
+    <span><b id="m-tri">-</b> 三元组</span>
+    <span><b id="m-q">-</b> 查询</span>
+    <span><b id="m-f1">-</b> GA 适应度</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="workbench">推理工作台</button>
+  <button class="tab" data-tab="compare">算法对比</button>
+  <button class="tab" data-tab="evolve">参数进化</button>
+  <button class="tab" data-tab="model">模型评估</button>
+</nav>
+
+<main>
+  <!-- ============ 推理工作台 ============ -->
+  <section class="panel active" id="panel-workbench">
+    <div class="layout">
+      <div class="card ask">
+        <h2>提问</h2>
+        <textarea id="question" rows="3">智能巡检终端出现设备高温，可能是什么原因？</textarea>
+        <div class="chips" id="presets"></div>
+        <div class="row">
+          <label class="lbl">搜索策略</label>
+          <div class="seg" id="strategy">
+            <button data-v="astar" class="on">A*（学习型）</button>
+            <button data-v="astar_ga">A*（GA 权重）</button>
+            <button data-v="mcts">MCTS</button>
+            <button data-v="bfs">BFS</button>
+            <button data-v="dfs">DFS</button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="lbl">跳数预算</label>
+          <input type="range" id="hops" min="1" max="7" value="5">
+          <span class="val" id="hops-val">5</span>
+        </div>
+        <button class="primary" id="run">运行推理</button>
+        <div class="hint">提示：跳数预算不足时，智能体会先复核策略，再放宽约束重规划。</div>
+      </div>
+
+      <div class="card result">
+        <div class="result-head">
+          <div>
+            <div class="label">结论</div>
+            <div class="answer" id="answer">—</div>
+          </div>
+          <div class="kpis">
+            <div><span id="k-conf">—</span><em>置信度</em></div>
+            <div><span id="k-hops">—</span><em>跳数</em></div>
+            <div><span id="k-exp">—</span><em>扩展节点</em></div>
+            <div><span id="k-ms">—</span><em>耗时 ms</em></div>
+          </div>
+        </div>
+        <div class="chain" id="chain"><div class="empty">运行后在此展示推理路径</div></div>
+        <div class="explain" id="explain"></div>
+        <div class="order-wrap">
+          <div class="order-title">搜索轨迹 <span id="order-hint">按扩展顺序排列</span></div>
+          <div class="trace" id="trace"></div>
+        </div>
+        <div class="res-meta" id="res-meta"></div>
+      </div>
+    </div>
+
+    <div class="layout two">
+      <div class="card">
+        <h2>证据链校验</h2>
+        <ul class="evidence" id="evidence"><li class="empty">—</li></ul>
+        <div class="verify" id="verify"></div>
+      </div>
+      <div class="card">
+        <h2>智能体步骤与反思</h2>
+        <ol class="steps" id="steps"><li class="empty">—</li></ol>
+        <div class="reflect" id="reflect"></div>
+      </div>
+    </div>
+
+    <div class="layout two">
+      <div class="card">
+        <h2>候选答案（多路径）</h2>
+        <table class="tbl" id="cands"><thead><tr><th>答案</th><th>跳数</th><th>路径</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card">
+        <h2>解析结果</h2>
+        <div class="kv" id="parsed"><span class="empty">—</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 算法对比 ============ -->
+  <section class="panel" id="panel-compare">
+    <div class="card">
+      <h2>六类策略在 20 条查询上的表现</h2>
+      <table class="tbl wide" id="bench"><thead><tr>
+        <th>策略</th><th>成功率</th><th>答案命中率</th><th>平均扩展节点</th>
+        <th>平均跳数</th><th>最优率</th><th>平均耗时 (ms)</th></tr></thead><tbody></tbody></table>
+      <p class="note">评测口径：答案命中率 = 路径终点落在"最短跳数答案集"内的比例；最优率 = 跳数等于理论最少跳数的比例。</p>
+    </div>
+    <div class="layout two">
+      <div class="card"><h2>平均扩展节点数</h2><canvas id="c-exp" height="260"></canvas></div>
+      <div class="card"><h2>答案命中率与最优率</h2><canvas id="c-trade" height="260"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>MCTS 探索系数网格</h2>
+      <table class="tbl" id="grid"><thead><tr><th>c</th><th>成功率</th><th>命中率</th><th>平均扩展</th><th>平均跳数</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <!-- ============ 参数进化 ============ -->
+  <section class="panel" id="panel-evolve">
+    <div class="layout two">
+      <div class="card"><h2>遗传算法收敛曲线</h2><canvas id="c-ga" height="280"></canvas>
+        <p class="note" id="ga-note"></p>
+      </div>
+      <div class="card"><h2>启发式权重（基因型）</h2><div class="weights" id="weights"></div>
+        <div class="cmp" id="ga-cmp"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>历代最优个体</h2>
+      <table class="tbl" id="ga-hist"><thead><tr><th>代</th><th>最优适应度</th><th>平均适应度</th><th>成功率</th><th>平均扩展</th><th>平均跳数</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <!-- ============ 模型评估 ============ -->
+  <section class="panel" id="panel-model">
+    <div class="layout three">
+      <div class="card stat"><h2>训练/测试样本</h2><div class="big" id="ds"></div></div>
+      <div class="card stat"><h2>逻辑回归 AUC</h2><div class="big" id="lr-auc"></div></div>
+      <div class="card stat"><h2>决策树准确率</h2><div class="big" id="dt-acc"></div></div>
+    </div>
+    <div class="layout two">
+      <div class="card"><h2>启发式特征权重（逻辑回归，绝对值归一）</h2><canvas id="c-imp" height="240"></canvas></div>
+      <div class="card"><h2>混淆矩阵（测试集）</h2><div id="cm" class="cm-wrap"></div></div>
+    </div>
+    <div class="card"><h2>决策树抽取的判定规则</h2><ul class="rules" id="rules"></ul></div>
+  </section>
+</main>
+
+<footer>
+  <span>人工智能课程报告 · 实验三</span>
+  <span>202425310724 詹欣炜</span>
+  <span>Python 3 标准库 · 零第三方依赖</span>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

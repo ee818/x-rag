@@ -1,0 +1,92 @@
+{
+ "ckpt": "results\\ckpt\\plain_s0.pt",
+ "episodes": 150,
+ "seed": 4242,
+ "variants": {
+  "none": {
+   "acc": 0.4163999988635381,
+   "ci95": 0.015379257201286098,
+   "delta_pp": 0.0
+  },
+  "to_support": {
+   "acc": 0.42,
+   "ci95": 0.016,
+   "delta_pp": 0.36
+  },
+  "whitening": {
+   "acc": 0.4133,
+   "ci95": 0.0155,
+   "delta_pp": -0.31
+  },
+  "to_base": {
+   "acc": 0.416,
+   "ci95": 0.0154,
+   "delta_pp": -0.04
+  },
+  "to_base_mean": {
+   "acc": 0.4164,
+   "ci95": 0.0154,
+   "delta_pp": 0.0
+  },
+  "to_base_hard": {
+   "acc": 0.4129,
+   "ci95": 0.0154,
+   "delta_pp": -0.35
+  },
+  "cosine": {
+   "acc": 0.4195,
+   "ci95": 0.0148,
+   "delta_pp": 0.31
+  },
+  "cov_base": {
+   "acc": 0.3544,
+   "ci95": 0.0122,
+   "delta_pp": -6.2
+  },
+  "proto_shrink_0": {
+   "acc": 0.4164,
+   "ci95": 0.0154,
+   "delta_pp": 0.0
+  },
+  "proto_shrink_0.1": {
+   "acc": 0.4176,
+   "ci95": 0.0155,
+   "delta_pp": 0.12
+  },
+  "proto_shrink_0.2": {
+   "acc": 0.4185,
+   "ci95": 0.0152,
+   "delta_pp": 0.21
+  },
+  "proto_shrink_0.35": {
+   "acc": 0.4208,
+   "ci95": 0.0156,
+   "delta_pp": 0.44
+  },
+  "to_base_n0_1": {
+   "acc": 0.4159,
+   "ci95": 0.0154,
+   "delta_pp": -0.05
+  },
+  "to_base_n0_5": {
+   "acc": 0.416,
+   "ci95": 0.0154,
+   "delta_pp": -0.04
+  },
+  "to_base_n0_20": {
+   "acc": 0.4145,
+   "ci95": 0.0154,
+   "delta_pp": -0.19
+  },
+  "to_base_n0_100": {
+   "acc": 0.4135,
+   "ci95": 0.0154,
+   "delta_pp": -0.29
+  },
+  "tta": {
+   "acc": 0.4192000013589859,
+   "ci95": 0.015745110450780093,
+   "delta_pp": 0.28
+  }
+ }
+}

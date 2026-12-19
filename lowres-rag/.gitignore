@@ -1,0 +1,29 @@
+# ---------------- 数据与权重（体积大，可由脚本重新生成） ----------------
+data/
+
+# ---------------- 中间产物 ----------------
+results/*.npy
+results/**/*.npy
+results/_*.log
+results/_render/
+results/ckpt/
+results/pages.json
+
+# ---------------- 交付包里的压缩副本（与源码重复） ----------------
+docs/交付/*.zip
+
+# ---------------- Python ----------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# ---------------- 系统与编辑器 ----------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# ---------------- 临时产物 ----------------
+_test.docx

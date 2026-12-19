@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跨语言检索增强：可复核对照</title>
+<style>
+  :root{
+    --ink:#17304C; --body:#2A3543; --muted:#6B7686; --line:#DDE4EE;
+    --bg:#F6F8FB; --card:#FFFFFF; --accent:#1C4E86; --accent-soft:#E8F0F9;
+    --green:#2E7D5B; --green-soft:#EAF4EE; --warn:#B23A2E; --warn-soft:#F9EAE7;
+    --gold:#B99356; --gold-soft:#F6F1E7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--body);
+       font-family:"Source Han Sans SC","Microsoft YaHei",system-ui,sans-serif;
+       font-size:14.5px;line-height:1.65}
+  header{background:var(--ink);color:#fff;padding:22px 0 18px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  h1{margin:0;font-size:21px;font-weight:650;letter-spacing:.4px}
+  .sub{margin-top:6px;font-size:13px;color:#B9C7DA}
+  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
+  .lang{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);
+        color:#DCE6F3;padding:5px 13px;border-radius:999px;font-size:12.5px;
+        cursor:pointer;transition:.15s}
+  .lang:hover{background:rgba(255,255,255,.18)}
+  .lang.on{background:#fff;color:var(--ink);font-weight:600;border-color:#fff}
+  .ghost{margin-left:auto;background:transparent;border:1px solid rgba(255,255,255,.35);
+         color:#DCE6F3;padding:5px 14px;border-radius:6px;font-size:12.5px;cursor:pointer}
+  .ghost:hover{background:rgba(255,255,255,.12)}
+  main{padding:22px 0 40px}
+  .qcard{background:var(--card);border:1px solid var(--line);border-radius:10px;
+         padding:18px 20px;box-shadow:0 1px 2px rgba(23,48,76,.04)}
+  .qlang{font-size:11.5px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
+  .qtext{font-size:19px;color:var(--ink);font-weight:600;margin:6px 0 4px}
+  .qen{font-size:13px;color:var(--muted);font-style:italic}
+  .gold{display:inline-block;margin-top:10px;background:var(--green-soft);color:var(--green);
+        border:1px solid #CBE3D7;border-radius:5px;padding:3px 10px;font-size:12.5px}
+  .tabs{display:flex;gap:6px;margin:20px 0 12px;flex-wrap:wrap}
+  .tab{background:#fff;border:1px solid var(--line);color:var(--body);
+       padding:6px 14px;border-radius:6px;font-size:12.8px;cursor:pointer}
+  .tab:hover{border-color:var(--accent);color:var(--accent)}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .cols{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .panel h2{margin:0;padding:11px 16px;font-size:13px;font-weight:650;color:var(--ink);
+            background:#FBFCFE;border-bottom:1px solid var(--line);letter-spacing:.3px}
+  .doc{padding:12px 16px;border-bottom:1px solid #EFF3F8}
+  .doc:last-child{border-bottom:none}
+  .doc.hit{background:var(--green-soft);border-left:3px solid var(--green)}
+  .doc .t{font-size:13px;font-weight:650;color:var(--ink)}
+  .doc .x{font-size:12.6px;color:#44505F;margin-top:3px}
+  .doc .m{font-size:11px;color:var(--muted);margin-top:4px;font-family:ui-monospace,monospace}
+  .rank{display:inline-block;width:20px;color:var(--muted);font-family:ui-monospace,monospace}
+  .ans{padding:16px}
+  .big{font-size:26px;font-weight:700;color:var(--ink);letter-spacing:.3px;word-break:break-word}
+  .big.bad{color:var(--warn)}
+  .big.ok{color:var(--green)}
+  .verdict{display:inline-block;margin-top:10px;padding:4px 10px;border-radius:5px;
+           font-size:12px;font-weight:600}
+  .v-pass{background:var(--green-soft);color:var(--green)}
+  .v-revise{background:var(--gold-soft);color:#8A6A2C}
+  .v-abstain{background:var(--warn-soft);color:var(--warn)}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:14px;
+      font-size:12.6px;color:var(--muted)}
+  .kv b{color:var(--body);font-weight:600}
+  .foot{margin-top:22px;font-size:12px;color:var(--muted);line-height:1.7}
+  code{background:#EEF2F7;padding:1px 5px;border-radius:3px;font-size:12px}
+  @media(max-width:860px){.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>跨语言检索增强：五种证据配置的对照</h1>
+    <div class="sub">低资源语言提问 · 英文维基证据 · 同一个生成器（Qwen2.5-0.5B），只换给它什么证据</div>
+    <div class="bar" id="langbar"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="qcard">
+    <div class="qlang" id="qlang">—</div>
+    <div class="qtext" id="qtext">加载中…</div>
+    <div class="qen" id="qen"></div>
+    <div class="gold" id="gold"></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="cols">
+    <div class="panel">
+      <h2>送给模型的证据（绿色为该题的正确段落）</h2>
+      <div id="docs"></div>
+    </div>
+    <div class="panel">
+      <h2>生成与校验</h2>
+      <div class="ans">
+        <div class="big" id="pred">—</div>
+        <div class="verdict" id="verdict">—</div>
+        <div class="kv" id="kv"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    说明：页面只读本地 <code>data.json</code>，不联网、不调用模型；所有答案是 Qwen2.5-0.5B
+    在本机 CPU 上贪心解码的真实输出，未经修改。正确答案为该题的英文参考答案；
+    「无据幻觉」指答案在送给模型的证据里找不到支撑。
+    换题请点右上角按钮。
+  </div>
+</main>
+
+<script>
+const SYS_NAME = {
+  llm_no_rag: "原生 LLM（无证据）",
+  llm_rag_bm25: "证据：跨语言 BM25",
+  llm_rag_zero: "证据：zero-shot 双塔",
+  llm_rag_ft: "证据：对比微调",
+  llm_rag_ft_maxsim: "证据：微调 + 重排"
+};
+const SYS_NOTE = {
+  llm_no_rag: "不提供任何证据，模型只能靠参数记忆作答——这是幻觉的基线。",
+  llm_rag_bm25: "问题原文直接做字面检索，唯一的跨语言锚点是人名地名。",
+  llm_rag_zero: "用现成多语言编码器检索，检验「用了多语言模型」是否等于对齐成立。",
+  llm_rag_ft: "用本文对比微调后的编码器检索。",
+  llm_rag_ft_maxsim: "微调编码器 + 句级 late interaction 重排。"
+};
+let DATA = null, curLang = "all", curSys = "dense_ft", curItem = null;
+
+function pickItem(){
+  const pool = DATA.items.filter(d => curLang === "all" || d.lang === curLang);
+  curItem = pool[Math.floor(Math.random() * pool.length)];
+  render();
+}
+
+function render(){
+  const d = curItem;
+  document.getElementById("qlang").textContent = d.lang_name + " · " + d.split;
+  document.getElementById("qtext").textContent = d.question;
+  document.getElementById("qen").textContent = "英译：" + d.question_en;
+  document.getElementById("gold").textContent = "参考答案：" + (d.gold || []).join(" / ");
+
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = "";
+  Object.keys(SYS_NAME).forEach(k => {
+    if (!d.systems[k]) return;
+    const b = document.createElement("button");
+    b.className = "tab" + (k === curSys ? " on" : "");
+    b.textContent = SYS_NAME[k];
+    b.onclick = () => { curSys = k; render(); };
+    tabs.appendChild(b);
+  });
+
+  const s = d.systems[curSys];
+  const docs = document.getElementById("docs");
+  docs.innerHTML = "";
+  if (!(s.docs || []).length) {
+    docs.innerHTML = '<div class="doc"><div class="x">' +
+      (SYS_NOTE[curSys] || "（未提供证据）") + "</div></div>";
+  }
+  (s.docs || []).forEach((p, i) => {
+    const el = document.createElement("div");
+    el.className = "doc" + (p.hit ? " hit" : "");
+    el.innerHTML = '<div class="t"><span class="rank">' + (i + 1) + "</span>" +
+      (p.title || "（无标题）") + "</div>" +
+      '<div class="x">' + p.text + "</div>" +
+      '<div class="m">pid ' + p.pid + (p.hit ? " · 命中" : "") + "</div>";
+    docs.appendChild(el);
+  });
+
+  const pred = document.getElementById("pred");
+  pred.textContent = s.final || "（拒答）";
+  const correct = (d.gold || []).some(g =>
+    g.toLowerCase().trim() === (s.final || "").toLowerCase().trim());
+  pred.className = "big " + (correct ? "ok" : (s.final ? "bad" : ""));
+
+  const v = document.getElementById("verdict");
+  const vmap = {pass: ["v-pass", "事实一致性校验：通过（可在证据中查到）"],
+                revise: ["v-revise", "校验：改为证据中的片段"],
+                abstain: ["v-abstain", "校验：无据，拒答"]};
+  const vv = vmap[s.verify] || ["v-pass", s.verify];
+  v.className = "verdict " + vv[0];
+  v.textContent = vv[1];
+
+  const kv = document.getElementById("kv");
+  kv.innerHTML =
+    "<span>原始抽取</span><b>" + (s.pred || "—") + "</b>" +
+    "<span>最终输出</span><b>" + (s.final || "（空）") + "</b>" +
+    "<span>是否命中</span><b>" + (correct ? "是" : "否") + "</b>" +
+    "<span>校验说明</span><b>" + (s.verify_reason || "—") + "</b>" +
+    "<span>正确段落名次</span><b>" + (s.rank_of_gold ? "第 " + s.rank_of_gold + " 位" : "未召回") + "</b>";
+}
+
+function boot(){
+  fetch("data.json").then(r => r.json()).then(d => {
+    DATA = d;
+    const bar = document.getElementById("langbar");
+    const all = document.createElement("button");
+    all.className = "lang on"; all.textContent = "全部";
+    all.onclick = () => { curLang = "all"; setOn(all); pickItem(); };
+    bar.appendChild(all);
+    d.langs.forEach(l => {
+      const b = document.createElement("button");
+      b.className = "lang"; b.textContent = l.name;
+      b.onclick = () => { curLang = l.code; setOn(b); pickItem(); };
+      bar.appendChild(b);
+    });
+    const g = document.createElement("button");
+    g.className = "ghost"; g.textContent = "换一题";
+    g.onclick = pickItem; bar.appendChild(g);
+    pickItem();
+  }).catch(e => {
+    document.getElementById("qtext").textContent = "读取 data.json 失败：" + e;
+  });
+}
+function setOn(el){
+  document.querySelectorAll(".lang").forEach(x => x.classList.remove("on"));
+  el.classList.add("on");
+}
+boot();
+</script>
+</body>
+</html>

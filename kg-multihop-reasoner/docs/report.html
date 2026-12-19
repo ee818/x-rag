@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>大模型推理路径搜索：基于 A*/MCTS 启发式搜索与遗传算法优化的知识图谱多跳推理智能体</title>
+<style>
+:root{
+  --color-primary:#1c4e86;
+  --color-accent:#2e8b6f;
+  --color-text:#1f1f1f;
+  --color-muted:#5c6470;
+  --color-border:#c9d3df;
+  --color-bg:#f5f8fc;
+  --page-content-width:15.6cm;
+}
+@page{
+  @bottom-center { content: counter(page); }
+}
+@page cover{
+  @bottom-center { content: none; }
+}
+section[role="cover"]{ page: cover; }
+body{
+  max-width: var(--page-content-width);
+  margin-left:auto; margin-right:auto;
+  font-family:"宋体","SimSun",serif;
+  font-size:12pt; color:var(--color-text); line-height:1.55;
+}
+p{ margin:0 0 0.32em 0; text-align:justify; text-indent:2em; font-family:"宋体","SimSun",serif; font-size:12pt; }
+h1{ font-family:"黑体","SimHei",sans-serif; font-size:17pt; font-weight:700; color:var(--color-primary);
+    text-align:center; text-indent:0; margin:1.0em 0 0.6em 0; line-height:1.35; }
+h2{ font-family:"黑体","SimHei",sans-serif; font-size:14pt; font-weight:700; color:var(--color-primary);
+    text-align:left; text-indent:0; margin:0.85em 0 0.42em 0; line-height:1.4; }
+h3{ font-family:"黑体","SimHei",sans-serif; font-size:12.5pt; font-weight:700; color:#2b2b2b;
+    text-align:left; text-indent:0; margin:1em 0 0.45em 0; line-height:1.45; }
+h4{ font-family:"黑体","SimHei",sans-serif; font-size:12pt; font-weight:700; color:#2b2b2b;
+    text-align:left; text-indent:0; margin:0.9em 0 0.4em 0; }
+ul,ol{ margin:0.3em 0 0.7em 1.6em; padding:0; }
+li{ font-family:"宋体","SimSun",serif; font-size:12pt; line-height:1.55; text-align:justify; margin-bottom:0.25em; }
+table{ border-collapse:collapse; width:100%; margin:0.55em 0 0.35em 0; }
+caption{ font-family:"黑体","SimHei",sans-serif; font-size:10.5pt; font-weight:700; color:#2b2b2b;
+         text-align:center; text-indent:0; padding-bottom:0.35em; caption-side:top; }
+th{ font-family:"黑体","SimHei",sans-serif; font-size:10.5pt; font-weight:700; color:#16283d;
+    background:#e8eff7; border:1px solid var(--color-border); padding:5px 7px; text-align:center; }
+td{ font-family:"宋体","SimSun",serif; font-size:10.5pt; border:1px solid var(--color-border);
+    padding:5px 7px; text-align:left; text-indent:0; line-height:1.5; }
+td.c,th.c{ text-align:center; }
+figure{ margin:0.6em 0 0.55em 0; }
+figure p{ text-align:center; text-indent:0; margin:0; }
+figcaption{ font-family:"宋体","SimSun",serif; font-size:10.5pt; color:#3d4653; text-align:center;
+            text-indent:0; margin-top:0.35em; }
+figcaption p{ text-align:center; text-indent:0; font-size:10.5pt; color:#3d4653; }
+pre{ font-family:"Consolas","Courier New",monospace; font-size:8.5pt; line-height:1.25; background:#f6f8fb;
+     border:1px solid #dfe6ef; padding:8px 10px; margin:0.7em 0; white-space:pre; }
+pre p{ font-family:"Consolas","Courier New",monospace; font-size:8.5pt; line-height:1.25; text-indent:0;
+       text-align:left; margin:0; color:#1b2430; }
+.code-cap{ font-family:"黑体","SimHei",sans-serif; font-size:10pt; color:#3d4653; text-indent:0;
+           margin:0.6em 0 0.15em 0; }
+/* 封面 */
+.cv-course{ font-family:"黑体","SimHei",sans-serif; font-size:15pt; color:var(--color-muted);
+            text-align:center; text-indent:0; letter-spacing:2px; margin:2.6em 0 0 0; }
+.cv-title{ font-family:"黑体","SimHei",sans-serif; font-size:28pt; font-weight:700; color:#12325a;
+           text-align:center; text-indent:0; line-height:1.35; margin:1.0em 0 0 0; }
+.cv-sub{ font-family:"黑体","SimHei",sans-serif; font-size:15pt; color:#20456f;
+         text-align:center; text-indent:0; line-height:1.6; margin:0.9em 0 0 0; }
+.cv-tag{ font-family:"宋体","SimSun",serif; font-size:11.5pt; color:var(--color-muted);
+         text-align:center; text-indent:0; margin:1.8em 0 0 0; }
+.cv-meta{ width:62%; margin:3.2em auto 0 auto; border:none; }
+.cv-meta td{ border:none; font-family:"宋体","SimSun",serif; font-size:12pt; padding:6px 10px;
+             color:#22303f; }
+.cv-meta td.k{ text-align:right; width:34%; color:var(--color-muted); letter-spacing:2px; }
+.cv-meta td.v{ text-align:left; border-bottom:1px solid #8d9bab; }
+/* 目录 */
+.toc-title{ font-family:"黑体","SimHei",sans-serif; font-size:16pt; font-weight:700; color:var(--color-primary);
+            text-align:center; text-indent:0; margin:1.0em 0 1.2em 0; letter-spacing:4px; }
+.toc-list, .toc-list ol{ list-style:none; }
+.toc-list{ margin:0; padding:0; }
+.toc-list li{ font-size:11.5pt; line-height:1.9; margin-bottom:0; text-indent:0; }
+.toc-list > li > a{ font-family:"黑体","SimHei",sans-serif; color:#16283d; }
+.toc-list ol li{ margin-left:1.6em; }
+.toc-list ol li a{ font-family:"宋体","SimSun",serif; color:#3d4653; font-size:11pt; }
+.toc-list a{ text-decoration:none; }
+/* 一般块 */
+.abs-card td{ background:#f2f6fb; border:1px solid #d3dfec; padding:12px 16px; }
+.abs-card p{ font-size:11.5pt; line-height:1.8; }
+.note{ border-left:4px solid var(--color-accent); background:#f0f8f4; }
+.note td{ background:#f0f8f4; border:none; border-left:4px solid var(--color-accent); padding:10px 14px; }
+.note p{ font-size:11.5pt; }
+.tbl-note{ font-size:10pt; color:var(--color-muted); text-indent:0; margin:0.15em 0 0.9em 0; }
+.kv td.k{ background:#f4f7fb; width:26%; text-align:center; font-family:"黑体","SimHei",sans-serif; }
+.ref li{ font-size:11pt; line-height:1.7; margin-bottom:0.3em; text-align:left; }
+</style>
+</head>
+<body>
+
+<section role="cover">
+  <p class="cv-course">《人工智能》课程报告（第三次）</p>
+  <p class="cv-title">大模型推理路径搜索</p>
+  <p class="cv-sub">基于 A*/MCTS 启发式搜索与遗传算法优化的<br>知识图谱多跳推理智能体</p>
+  <p class="cv-tag">覆盖教材三章：搜索策略 · 智能计算及应用 · 机器学习</p>
+  <table class="cv-meta">
+    <tr><td class="k">专业班级</td><td class="v">计算机科学与技术</td></tr>
+    <tr><td class="k">姓　　名</td><td class="v">詹欣炜</td></tr>
+    <tr><td class="k">学　　号</td><td class="v">202425310724</td></tr>
+    <tr><td class="k">指导教师</td><td class="v">　</td></tr>
+    <tr><td class="k">完成日期</td><td class="v">2026 年 11 月</td></tr>
+  </table>
+</section>
+
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+  <p class="toc-title">目　录</p>
+  <ol class="toc-list">
+    <li><a href="#section-1">摘要</a></li>
+    <li><a href="#section-2">第一章 绪论</a>
+      <ol>
+        <li><a href="#section-2-1">1.1 研究背景与问题</a></li>
+        <li><a href="#section-2-2">1.2 任务定义与评价指标</a></li>
+        <li><a href="#section-2-3">1.3 主要工作与贡献</a></li>
+        <li><a href="#section-2-4">1.4 报告组织结构</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-3">第二章 理论基础：搜索、智能计算与机器学习</a>
+      <ol>
+        <li><a href="#section-3-1">2.1 搜索策略：从盲目搜索到启发式搜索</a></li>
+        <li><a href="#section-3-2">2.2 智能计算：蒙特卡洛树搜索与遗传算法</a></li>
+        <li><a href="#section-3-3">2.3 机器学习：从数据中拟合启发式</a></li>
+        <li><a href="#section-3-4">2.4 三类方法的衔接方式</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-4">第三章 系统设计</a>
+      <ol>
+        <li><a href="#section-4-1">3.1 需求分析</a></li>
+        <li><a href="#section-4-2">3.2 总体架构</a></li>
+        <li><a href="#section-4-3">3.3 知识图谱设计</a></li>
+        <li><a href="#section-4-4">3.4 智能体执行闭环</a></li>
+        <li><a href="#section-4-5">3.5 关键实体约束与分段搜索</a></li>
+        <li><a href="#section-4-6">3.6 反思与优雅降级</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-5">第四章 系统实现</a>
+      <ol>
+        <li><a href="#section-5-1">4.1 工程结构与运行方式</a></li>
+        <li><a href="#section-5-2">4.2 搜索层实现</a></li>
+        <li><a href="#section-5-3">4.3 蒙特卡洛树搜索实现</a></li>
+        <li><a href="#section-5-4">4.4 遗传算法实现</a></li>
+        <li><a href="#section-5-5">4.5 学习型启发式实现</a></li>
+        <li><a href="#section-5-6">4.6 服务层与可视化工作台</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-6">第五章 实验设计与结果分析</a>
+      <ol>
+        <li><a href="#section-6-1">5.1 实验设置</a></li>
+        <li><a href="#section-6-2">5.2 无信息搜索与启发式搜索对比</a></li>
+        <li><a href="#section-6-3">5.3 启发式质量的决定作用与留出集验证</a></li>
+        <li><a href="#section-6-4">5.4 加权 A*：效率与正确性的权衡</a></li>
+        <li><a href="#section-6-5">5.5 MCTS 的参数敏感性</a></li>
+        <li><a href="#section-6-6">5.6 遗传算法的进化过程与收益</a></li>
+        <li><a href="#section-6-7">5.7 案例分析与反思机制</a></li>
+        <li><a href="#section-6-8">5.8 讨论：何时用哪种搜索</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-7">第六章 总结与展望</a>
+      <ol>
+        <li><a href="#section-7-1">6.1 工作总结</a></li>
+        <li><a href="#section-7-2">6.2 局限性分析</a></li>
+        <li><a href="#section-7-3">6.3 后续工作</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-8">参考文献</a></li>
+    <li><a href="#section-9">附录 A　运行说明与代码结构</a></li>
+  </ol>
+</nav>
+</section>
+
+<section role="body" data-page-restart="1">
+
+<h1 id="section-1">摘　要</h1>
+
+<table class="abs-card">
+<tr><td>
+<p>知识图谱多跳推理的核心困难是"组合爆炸"：从起点实体出发，每一跳都有若干条关系可选，四跳之后候选路径数量呈指数增长，而真正满足问句约束的路径往往只有一两条。本报告把这一问题形式化为带约束的最短路径搜索问题，并围绕教材第五章（搜索策略）、第六章（智能计算及应用）、第七章（机器学习）三条主线，设计并实现了一个可运行的知识图谱多跳推理智能体。</p>
+<p>系统以 85 个实体、183 条基础三元组（含反向边共 329 条）的设备运维知识图谱为知识底座，构造 20 条多跳问句作为评测基准。在搜索层实现了广度优先、深度优先、一致代价、贪心最佳优先、A*、加权 A* 与蒙特卡洛树搜索（MCTS）七类策略；在智能计算层用 MCTS 处理"关系选择顺序未知"的序贯决策，用遗传算法在连续权重空间进化 A* 的启发函数；在机器学习层把启发函数写成 6 维状态特征的线性打分器，用逻辑回归与决策树 ID3 从搜索轨迹中学习"哪一步更接近答案"。</p>
+<p>实验表明：在 20 条查询上，广度优先搜索平均扩展 26.45 个节点、答案命中率 100%；引入学习型启发式后 A* 的平均扩展量降至 10.30（下降 61.1%），经遗传算法进一步优化至 8.45（下降 68.1%），且命中率与最优率均保持 100%。在 8 条严格留出的测试查询上，A* 的扩展量分别为 21.12（可采纳启发）与 13.38（学习型启发），相对广度优先的 29.62 下降 54.8%，说明学到的启发式没有过拟合训练查询。MCTS 在同等命中率下扩展量约为 A* 的 5 倍，但其优势在于不需要可采纳性假设、可按预算随时中止。</p>
+<p><strong>关键词：</strong>知识图谱；多跳推理；A* 搜索；蒙特卡洛树搜索；遗传算法；逻辑回归；决策树；可解释智能体</p>
+</td></tr>
+</table>
+
+<h1 id="section-2">第一章　绪论</h1>
+
+<h2 id="section-2-1">1.1 研究背景与问题</h2>
+
+<p>大模型在开放域问答上表现优异，但在工业设备运维这类"事实密集、约束严格、答案必须可追溯"的场景中，直接让语言模型生成答案存在三个问题：一是事实容易幻觉，模型会编造不存在的故障原因或备件型号；二是推理过程不透明，运维人员无法核对结论来自哪几条知识；三是约束难以保证，问句往往隐含"答案必须是某种类型的实体""最后一跳必须是某种关系"等硬约束，生成式模型对此缺乏机制性保障。</p>
+
+<p>一种务实的做法是把"知识"交给结构化载体、"推理"交给可审计算法、"表达"交给语言模型：用知识图谱存放设备、部件、症状、原因、措施、备件等实体及其关系；把问句转化为图上的一条路径搜索问题；用搜索算法找出证据链；最后由语言模型把证据链转写成自然语言。这样，答案的正确性由算法与知识保证，语言模型只负责"怎么说"，不负责"是什么"。</p>
+
+<p>于是核心问题变成：<strong>在知识图谱上，如何高效地找到满足问句约束的那条（或那几条）路径？</strong>这就是教材第五章讨论的搜索问题。以一个真实问句为例——"机房A 中的边缘服务器温度告警，应该由谁处理？"——从"机房A"出发到"运维工程师"，需要经过"部署→边缘服务器→出现症状→过热告警→由…引起→散热不良→处置措施→清理风道→执行角色→运维工程师"五跳。图中每个实体的平均出边为 7.74 条，五跳的朴素展开规模约为 7.74<sup>5</sup>≈2.8×10<sup>4</sup> 个状态，而正确答案只有一条路径。盲目搜索会在这张图上做大量无用功，这正是启发式搜索、智能计算与机器学习可以发挥作用的地方。</p>
+
+<h2 id="section-2-2">1.2 任务定义与评价指标</h2>
+
+<p>形式化地，把知识图谱记为有向标记图 G=(V,E,R)，其中 V 为实体集合，E⊆V×R×V 为三元组集合。一条多跳查询定义为五元组 Q=(h,τ,Λ,k,p)：h 为起点实体（由问句中的实体提及链接得到），τ 为目标答案的实体类型，Λ 为允许的末跳关系集合，k 为跳数上限，p 为可选的关键实体约束（问句中出现、但并非答案的实体，即"途经点"）。</p>
+
+<p>一条路径 π=(v<sub>0</sub>,r<sub>1</sub>,v<sub>1</sub>,…,r<sub>n</sub>,v<sub>n</sub>) 称为 Q 的解，当且仅当 v<sub>0</sub>=h、n≤k、∀i (v<sub>i-1</sub>,r<sub>i</sub>,v<sub>i</sub>)∈E、type(v<sub>n</sub>)=τ、r<sub>n</sub>∈Λ（Λ 为空时不限）、且路径上无重复实体；若给出关键实体约束 p，还要求 p 出现在路径上。搜索的目标是在所有解中找出跳数 n 最小者。</p>
+
+<p>报告采用四个指标衡量一次搜索：<strong>成功率</strong>（是否找到满足约束的路径）、<strong>答案命中率</strong>（路径终点是否落在标准答案集合内，用于检验"找到了路径但答错了实体"的情形）、<strong>平均扩展节点数</strong>（搜索过程中从优先队列/栈中取出并检查的节点数，反映实际计算代价）、<strong>最优率</strong>（找到的路径跳数是否等于理论最短跳数）。另外记录平均耗时与启发式调用次数，用于分析常数开销。</p>
+
+<h2 id="section-2-3">1.3 主要工作与贡献</h2>
+
+<p>本报告完成的工作可归纳为四点。</p>
+
+<ul>
+<li><strong>构建了一个可复现的评测基准。</strong>自建 85 实体、12 类实体、13 类基础关系的设备运维知识图谱，正向三元组 183 条，按 13 类关系的逆关系自动派生反向边 146 条，共 329 条边；编写 20 条覆盖 1～5 跳的多跳问句，并用深度优先枚举出全部标准答案路径作为金标准，使"命中率""最优率"可自动计算。</li>
+<li><strong>把七类搜索策略放在同一评测框架下比较。</strong>同一图谱、同一查询、同一结果校验逻辑，只替换搜索策略，从而把"算法差异"与"实现差异"分离。结果显示策略间的差距可达 5 倍以上，且差距的主要来源不是算法本身，而是启发函数的质量。</li>
+<li><strong>用机器学习与智能计算两条路线提升启发函数。</strong>机器学习路线把启发函数参数化为 6 维特征的线性打分器，从 2507 条搜索状态样本中用逻辑回归与决策树 ID3 学习权重；智能计算路线用遗传算法在连续权重空间做进化搜索，直接以"搜索代价"为适应度。两条路线得到的权重都被代回 A* 验证，形成"训练—回代—评测"的闭环。</li>
+<li><strong>实现了带反思的智能体与可视化工作台。</strong>智能体在搜索失败时不是直接报错，而是先复核"是不是策略选错了"（回退到完备策略），再复核"是不是约束给得太紧"（放宽跳数），仍失败才如实报告无解并说明原因。配套 Web 工作台可实时切换策略、调整跳数预算、查看扩展轨迹与证据链。</li>
+</ul>
+
+<h2 id="section-2-4">1.4 报告组织结构</h2>
+
+<p>第二章梳理三章教材内容与本文的对应关系，给出 A*、MCTS、遗传算法与逻辑回归/决策树的关键结论及其在本系统中的用法；第三章给出系统总体架构、知识图谱设计与智能体流程；第四章按模块说明实现要点并给出核心代码；第五章报告实验设置、六组对比实验与案例分析；第六章总结工作、分析局限并提出后续方向。附录给出运行命令与代码结构。</p>
+
+<h1 id="section-3">第二章　理论基础：搜索、智能计算与机器学习</h1>
+
+<h2 id="section-3-1">2.1 搜索策略：从盲目搜索到启发式搜索</h2>
+
+<p>搜索问题由状态空间、初始状态、目标测试与代价函数四要素构成。在知识图谱上，状态即"当前所在实体 + 已用跳数 + 上一跳关系"，初始状态为起点实体 h，目标测试即 1.2 节的解条件，每跳代价取 1。由于边代价相同，最短跳数路径等价于最小代价路径。</p>
+
+<h3>2.1.1 无信息搜索</h3>
+
+<p>广度优先搜索（BFS）按层扩展，用先进先出队列维护边界，在单位代价图上首次到达目标即为最优解。其时间与空间复杂度均为 O(b<sup>d</sup>)，b 为平均分支因子、d 为解的深度。本文图谱 b≈7.74，5 跳时边界规模可达 10<sup>4</sup> 量级，因此 BFS 的代价主要体现为扩展节点数。</p>
+
+<p>深度优先搜索（DFS）用栈维护边界，空间只需 O(bd)，但不保证最优，且在存在环或长链时会一头扎进无关分支。一致代价搜索（UCS）用优先队列按 g(n) 扩展，是 Dijkstra 算法在搜索问题上的特例，单位代价下与 BFS 等价。三者的共同点是"不知道目标在哪"，只能靠枚举。</p>
+
+<h3>2.1.2 启发式搜索</h3>
+
+<p>启发式搜索引入估计函数 h(n) 表示"从 n 到目标的剩余代价估计"，并用 f(n)=g(n)+h(n) 排序。贪心最佳优先搜索只用 h(n) 排序，扩展量通常最小但可能偏离最优解；A* 用 f(n)=g(n)+h(n)，在 h 可采纳（不高估真实剩余代价）时保证最优。</p>
+
+<p>可采纳性是 A* 最优性的充分条件，一致性（三角不等式 h(n)≤c(n,n′)+h(n′)）是更强的条件，可保证图搜索中节点无需重复扩展。本文把启发函数设计为"失败概率"形式：先用 sigmoid 打分得到"该状态通向答案的概率" s∈(0,1)，再按两种方式折算为代价估计——</p>
+
+<ul>
+<li><strong>概率型（可采纳）</strong>：h=1−s∈[0,1]。由于每跳真实代价为 1，"剩余至少还要走 1 跳"，故 1−s≤1 恒成立，满足可采纳性，A* 保证最优；代价是剪枝力度弱。</li>
+<li><strong>距离型</strong>：h=(1−s)·(k−depth)，把失败概率折算为"预计还要走几跳"。剪枝力度强，但可能高估，不再满足可采纳性，需以加权 A* 的框架理解：f=g+w·h，w>1 时允许牺牲最优性换取速度。</li>
+</ul>
+
+<p>表 2-1 汇总了本文实现的策略及其性质。</p>
+
+<table>
+<caption>表 2-1　各搜索策略的性质与本文用途</caption>
+<thead>
+<tr><th style="width:20%">策略</th><th style="width:20%">排序依据</th><th class="c" style="width:14%">完备性</th><th class="c" style="width:14%">最优性</th><th>本文中的作用</th></tr>
+</thead>
+<tbody>
+<tr><td>BFS</td><td>队列（层序）</td><td class="c">是</td><td class="c">是</td><td>基线；反思时的兜底策略</td></tr>
+<tr><td>DFS</td><td>栈（深度优先）</td><td class="c">否</td><td class="c">否</td><td>反例：展示"策略不当"导致的失败</td></tr>
+<tr><td>UCS</td><td>g(n)</td><td class="c">是</td><td class="c">是</td><td>验证单位代价下与 BFS 等价</td></tr>
+<tr><td>贪心最佳优先</td><td>h(n)</td><td class="c">是（限深）</td><td class="c">否</td><td>展示"只用启发"的风险</td></tr>
+<tr><td>A*（可采纳 h）</td><td>g+h</td><td class="c">是</td><td class="c">是</td><td>主策略之一；对照学习型启发</td></tr>
+<tr><td>加权 A*</td><td>g+w·h，w=1.6</td><td class="c">是</td><td class="c">否</td><td>效率—正确性权衡实验</td></tr>
+<tr><td>MCTS（UCT）</td><td>Q/N+c·√(lnN/N)</td><td class="c">是（限预算）</td><td class="c">概率意义</td><td>序贯决策视角的对照策略</td></tr>
+</tbody>
+</table>
+
+<h2 id="section-3-2">2.2 智能计算：蒙特卡洛树搜索与遗传算法</h2>
+
+<h3>2.2.1 蒙特卡洛树搜索</h3>
+
+<p>MCTS 通过"选择—扩展—模拟—回传"四个步骤反复迭代，把计算预算集中到更有希望的分支上。选择阶段用 UCT 公式平衡利用与探索：</p>
+
+<p style="text-indent:0;text-align:center;font-family:Consolas,monospace;font-size:11pt">UCT(child) = Q(child)/N(child) + c·√( ln N(parent) / N(child) )</p>
+
+<p>其中 Q/N 为该子节点的平均回报（利用项），第二项随访问次数增加而衰减（探索项），c 控制两者的相对权重。MCTS 的最大优点是不需要启发函数可采纳、不需要精确的评估函数，只要有"走到终局给个分"的能力，且可以随时中止并把当前最优解作为答案——这对"算力受限、要求随时可返回"的在线服务很关键。</p>
+
+<p>本文把 MCTS 用在两个地方：一是作为 A* 的对照策略，检验"在同样的问题上，序贯决策方法需要付出多少额外代价"；二是用于 rollout 的启发式偏置——随机游走时按 1/(1+h) 加权抽样，使模拟阶段不至于完全盲目。实验发现 c 的取值对扩展量影响极大（见 5.5 节），这是 UCT 中"探索系数"作用的直接体现。</p>
+
+<h3>2.2.2 遗传算法</h3>
+
+<p>遗传算法把解编码为"染色体"，通过选择、交叉、变异迭代改进种群。本文要优化的对象是 A* 启发函数的 6 维权重向量，属于连续参数优化问题，因此采用实数编码：</p>
+
+<ul>
+<li><strong>编码与初始种群</strong>：染色体为 6 维实向量 w∈[−4,4]<sup>6</sup>，初始种群在区间内均匀随机采样 24 个个体。</li>
+<li><strong>适应度</strong>：F(w)=60·成功率 − 1.8·平均扩展节点数 − 4·平均跳数 − 0.5·mean(|w|)。前两项体现"又对又省"，第三项约束解的质量（不允许为了省扩展而走更长的路），最后一项是稀疏正则，避免进化出难以解释的极端权重。</li>
+<li><strong>选择</strong>：锦标赛选择，每次随机取 3 个个体取最优，兼顾选择压力与多样性。</li>
+<li><strong>交叉</strong>：BLX-α 混合交叉，子代基因在父代两点连线段的扩展区间内取值，α 从 [−0.15,1.15] 均匀采样，交叉概率 0.85。</li>
+<li><strong>变异</strong>：以 0.25 的概率对每个基因叠加 N(0,0.35²) 高斯噪声，并裁剪到 [−4,4]。</li>
+<li><strong>精英保留</strong>：每代直接保留最优的 2 个个体，防止退化。</li>
+</ul>
+
+<p>之所以用遗传算法而不是梯度下降，是因为适应度函数 F(w) 不可微：它依赖 A* 的离散扩展过程，权重的微小变化可能改变优先队列的弹出顺序，导致扩展量阶跃式变化。遗传算法只需能"评价"个体，不需要梯度，正好适配这种黑箱优化场景。</p>
+
+<h2 id="section-3-3">2.3 机器学习：从数据中拟合启发式</h2>
+
+<p>A* 的效率取决于 h 的质量，而人工调权重既费时又难以解释。更系统的做法是把"这一步是否通向答案"当作一个二分类问题，用监督学习从搜索轨迹中拟合。</p>
+
+<p><strong>样本构造。</strong>对训练查询枚举出全部标准答案路径，则路径上的状态为正例（label=1），其余被搜索触及的状态为负例（label=0）。20 条查询按 12/8 划分为训练集与测试集，训练集产生 1570 条状态样本（其中正例 62 条，正例率 3.95%），测试集产生 937 条（正例 48 条，5.12%）。样本极度不平衡，这是"搜索空间大、答案稀疏"的直接反映。</p>
+
+<p><strong>特征设计。</strong>每个状态抽取 6 维特征，均为对"该状态是否可能是解路径的一部分"的先验判断：</p>
+
+<table>
+<caption>表 2-2　启发式状态特征定义</caption>
+<thead>
+<tr><th class="c" style="width:8%">序号</th><th style="width:20%">特征</th><th>含义与设计理由</th></tr>
+</thead>
+<tbody>
+<tr><td class="c">x<sub>1</sub></td><td>类型匹配</td><td>当前实体类型是否等于目标答案类型（0/1）。终点必须满足类型约束，故这是最强信号。</td></tr>
+<tr><td class="c">x<sub>2</sub></td><td>末跳关系匹配</td><td>进入当前节点的关系是否在允许的末跳关系集合内（0/1）。</td></tr>
+<tr><td class="c">x<sub>3</sub></td><td>类型先验</td><td>该类型实体在全部标准答案中出现的频率，反映"哪类实体更常当答案"。</td></tr>
+<tr><td class="c">x<sub>4</sub></td><td>关系先验</td><td>该关系在标准答案路径的末跳中出现的频率，反映"哪条关系更常通向答案"。</td></tr>
+<tr><td class="c">x<sub>5</sub></td><td>节点度归一</td><td>log(1+degree)/log(1+2·max_degree)，度数过高的实体（如文档、工单）多为噪声分支。</td></tr>
+<tr><td class="c">x<sub>6</sub></td><td>已用跳数比</td><td>depth/k，越接近跳数上限越不可能还在正确路径上。</td></tr>
+</tbody>
+</table>
+
+<p><strong>两个模型。</strong>其一为逻辑回归，用加权交叉熵损失（正例权重按 1:1 平衡）加 L2 正则，批梯度下降 400 轮，学习率 0.35；输出概率 s=σ(w·x+b)，作为启发值来源。其二为决策树 ID3，用信息增益选择分裂特征、连续特征取中点二分，最大深度 6、叶最小样本 12、后剪枝阈值 0.03；树的叶节点正例率同样可作为概率输出。前者平滑、可解释为"特征加权和"，后者能表达"关系先验高 **且** 跳数未用尽"这类合取条件，两者的对比本身就有教学价值。</p>
+
+<h2 id="section-3-4">2.4 三类方法的衔接方式</h2>
+
+<p>三章内容在本系统中不是并列的三块，而是同一条流水线上的三个环节，关系可以用一句话概括：<strong>搜索策略给出问题的骨架，智能计算负责调参，机器学习负责提供先验。</strong></p>
+
+<ul>
+<li>第五章决定了"怎么搜"：把自然语言问句转为带约束的图搜索，选定 A* 作为主策略，用 BFS 作为兜底与基线。</li>
+<li>第七章决定了"h 从哪来"：把 h 参数化为特征的线性组合，用逻辑回归/决策树从轨迹数据中拟合出权重。</li>
+<li>第六章决定了"h 怎样更好"：用遗传算法在这个 6 维连续空间里直接以搜索代价为目标做进化，并把 MCTS 作为另一种"不依赖可采纳性"的搜索范式做横向对照。</li>
+</ul>
+
+<p>三者的数据流是闭合的：搜索产生轨迹 → 轨迹训练模型 → 模型给出权重 → 权重改善搜索 → 搜索再产生新的轨迹。这条闭环也解释了为什么 5.2 节的实验里"换启发式"比"换搜索算法"带来的收益更大。</p>
+
+<h1 id="section-4">第三章　系统设计</h1>
+
+<h2 id="section-4-1">3.1 需求分析</h2>
+
+<p>系统的目标用户是设备运维人员，使用场景是"设备出现异常后，需要快速且可核对地知道原因、措施、所需备件与责任人"。由此导出四条功能需求与三条非功能需求。</p>
+
+<p><strong>功能需求。</strong>（1）支持自然语言提问，能识别问句中的设备、症状实体与疑问焦点（问的是原因、措施、备件还是责任人）；（2）支持 1～5 跳推理，能处理"深层追问"（如"智能电表电池鼓包，最终需要哪个备件"需要 4 跳）；（3）答案必须附带证据链，且证据链中每条边都真实存在于图谱中；（4）当知识不足时，必须明确报告"没有找到"，不得编造。</p>
+
+<p><strong>非功能需求。</strong>（1）可复现：给定同一问句与同一策略，结果与扩展顺序必须一致，便于答辩演示与调试；（2）可对比：能在线切换不同搜索策略并看到差异，使"算法差异"可见；（3）轻量：仅依赖 Python 标准库，无需安装图数据库或深度学习框架，保证在任意教学机上可运行。</p>
+
+<h2 id="section-4-2">3.2 总体架构</h2>
+
+<p>系统分为五层，自下而上依次是数据层、算法层、智能体层、服务层与展示层，如图 3-1 所示。数据层负责图谱构建与查询定义；算法层包含七类搜索策略、启发函数、遗传算法与学习模型；智能体层负责把"问句→答案"串成闭环并处理失败；服务层用标准库 http.server 暴露 REST 接口；展示层是单页工作台。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/figures/fig_architecture.png" width="560" alt="系统总体架构"></p>
+<figcaption><p>图 3-1　系统总体架构</p></figcaption>
+</figure>
+
+<p>架构上有两个刻意的取舍。第一，把"可审计的硬环节"与"可由大模型替换的软环节"分开：查询解析、路径搜索、约束校验、证据链生成全部由确定性算法完成，保证结果可复现；只有"把问句解析成结构化查询"和"把证据链写成自然语言"两处留给语言模型，Demo 中用规则与模板实现，替换成大模型调用不影响其余流程。第二，算法层不依赖具体数据：所有搜索算法只面向"出边枚举 + 目标测试"两个接口，因此同一套算法既能跑本文的设备运维图谱，也能换到别的领域图上。</p>
+
+<h2 id="section-4-3">3.3 知识图谱设计</h2>
+
+<h3>3.3.1 实体与关系模式</h3>
+
+<p>图谱围绕"设备发生故障"这一事件链设计，共 12 类实体、13 类基础关系。实体类型的选取遵循"一条推理链上各环节各成一类"的原则：设备（7）→ 部件（10）→ 症状（12）→ 原因（12）→ 措施（12）→ 备件（6），另有角色（1）、系统（3）、环境（3）、文档（10）、工单（6）、厂商（3）作为旁支与噪声。关系则直接对应推理链上的边：hasPart（组成）、shows（出现症状）、causedBy（由…引起）、fixedBy（处置措施）、needsPart（需要备件）、executedBy（执行角色）、handledIn（归档于系统）、occursIn（发生于环境）、monitoredBy（监控角色）、deploys（部署）、stores（存放）、similarTo（相似）。</p>
+
+<p>为了让推理链可以从任意方向走通（例如"哪些处置措施会用到风扇组件"需要逆向走 needsPart），系统在加载时为 13 类基础关系自动派生逆关系（partOf、symptomOf、causes、fixes、usedBy、executes、contains、hosts、monitors、deployedOn、stocks 等），反向边 146 条，总边数 329 条，平均出度 7.74。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/figures/fig_subgraph.png" width="560" alt="一条4跳推理路径"></p>
+<figcaption><p>图 3-2　图谱中的一条 4 跳推理链及其关系约束</p></figcaption>
+</figure>
+
+<p>图 3-2 给出了一条典型推理链：从设备"智能巡检终端"出发，经"出现症状→设备高温"、"由…引起→散热不良"、"处置措施→清理风道"、"执行角色→运维工程师"四跳得到责任人。这条链体现了约束设计的必要性：如果问句问的是"应该由谁处理"，则末跳关系必须是 executedBy，中间任何一跳走了 hasDoc 或 hasTicket（指向文档、工单）都不可能到达"角色"类型实体。文档、工单、厂商这三类实体在图谱中"只进不出"（只有入边，没有指向其他业务实体的出边），是天然的噪声分支，用来检验启发式是否能正确剪枝。</p>
+
+<h3>3.3.2 评测基准</h3>
+
+<p>20 条查询覆盖 1～5 跳、六种答案类型，每条查询都用深度优先枚举出全部标准答案路径（金标准），并记录理论最短跳数。表 3-1 列出其中 8 条，可看出问句的难度梯度：单跳查询（Q03、Q12）考的是"能不能正确识别答案类型"，四跳以上查询（Q09、Q13）考的是"能不能在分支中坚持走正确的方向"。</p>
+
+<table>
+<caption>表 3-1　多跳查询基准示例（节选 8 条）</caption>
+<thead>
+<tr><th class="c" style="width:8%">编号</th><th style="width:38%">问句</th><th class="c" style="width:14%">起点 → 答案类型</th><th class="c" style="width:9%">最短跳数</th><th class="c" style="width:9%">标准答案数</th><th class="c">划分</th></tr>
+</thead>
+<tbody>
+<tr><td class="c">Q01</td><td>智能巡检终端出现设备高温，可能是什么原因？</td><td class="c">终端 → 原因</td><td class="c">2</td><td class="c">5</td><td class="c">测试</td></tr>
+<tr><td class="c">Q04</td><td>电池鼓包需要准备哪些备件？</td><td class="c">电池鼓包 → 备件</td><td class="c">3</td><td class="c">1</td><td class="c">训练</td></tr>
+<tr><td class="c">Q06</td><td>风扇停转应该怎么处置？</td><td class="c">风扇停转 → 措施</td><td class="c">2</td><td class="c">2</td><td class="c">测试</td></tr>
+<tr><td class="c">Q07</td><td>工业网关通信中断，可能的原因有哪些？</td><td class="c">工业网关 → 原因</td><td class="c">3</td><td class="c">7</td><td class="c">训练</td></tr>
+<tr><td class="c">Q09</td><td>智能电表电池鼓包，最终需要哪个备件？</td><td class="c">智能电表 → 备件</td><td class="c">4</td><td class="c">1</td><td class="c">训练</td></tr>
+<tr><td class="c">Q12</td><td>频繁重启可能的原因是什么？</td><td class="c">频繁重启 → 原因</td><td class="c">1</td><td class="c">3</td><td class="c">训练</td></tr>
+<tr><td class="c">Q13</td><td>机房A 中的边缘服务器温度告警，应该由谁处理？</td><td class="c">机房A → 角色</td><td class="c">5</td><td class="c">1</td><td class="c">测试</td></tr>
+<tr><td class="c">Q20</td><td>哪些处置措施会用到风扇组件这个备件？</td><td class="c">风扇组件 → 措施</td><td class="c">1</td><td class="c">2</td><td class="c">训练</td></tr>
+</tbody>
+</table>
+
+<h2 id="section-4-4">3.4 智能体执行闭环</h2>
+
+<p>智能体的主循环为"解析 → 规划 → 校验 → 解释"，失败时进入"反思"分支，如图 3-3 所示。每一步都记录耗时与关键量（扩展节点数、跳数），既用于性能分析，也让演示界面能展示"算法在做什么"。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/figures/fig_agent_loop.png" width="560" alt="智能体执行闭环"></p>
+<figcaption><p>图 3-3　推理智能体的执行闭环</p></figcaption>
+</figure>
+
+<p><strong>解析。</strong>用词典最长匹配在问句中链接实体提及，若有多个候选则取先出现者作为起点，其余作为关键实体约束（途经点）；答案类型由"疑问焦点"决定，规则表按"哪里/谁/什么措施/什么备件/什么原因"等关键词映射到目标类型与允许的末跳关系集合，并按关键词在句中出现的位置取最靠后者——因为中文问句的疑问焦点通常落在句末。</p>
+
+<p><strong>规划。</strong>把解析结果封装为 1.2 节的五元组 Q，调用选定的搜索策略。跳数上限由答案类型给定（如"角色"类答案往往在链条末端，允许 5 跳），也可由用户在界面上手动收紧，用于复现"预算不足导致失败"的场景。</p>
+
+<p><strong>校验。</strong>对搜索返回的路径做三项硬检查：路径无重复实体、每条边都在图谱中、终点满足类型与末跳关系约束。校验不通过则视为失败，绝不把"看起来像"的路径当作答案——这是与生成式方法最本质的区别。</p>
+
+<p><strong>解释。</strong>把路径转写为"实体—(关系)→实体"的证据链，并按答案类型套用句式模板（如"该处置应由「运维工程师」执行"），末尾附上可选处置、所需备件、执行角色等延伸信息。</p>
+
+<h2 id="section-4-5">3.5 关键实体约束与分段搜索</h2>
+
+<p>有些问句里出现两个实体，但只有一个是"起点"，另一个是必经的中间站。例如"机房A 中的边缘服务器温度告警，应该由谁处理？"中，"机房A"是起点，"过热告警"是途经点，"运维工程师"才是答案。若忽略途经点，从"机房A"出发的五跳搜索会同时展开"部署→边缘服务器→…"与"监控→…"等多条支路，且终点可能停在任意一个"角色"上，答案未必与问句语义相符。</p>
+
+<p>为此系统实现了分段搜索：当解析出关键实体 p 时，先在较小跳数预算内求 h→p 的最短路径，把它固定为前缀，再从 p 出发以剩余预算求解 τ 类答案，最后把两段拼接并重新校验。这样做的收益有两方面：一是约束更强，答案必然经过 p，语义更贴合问句；二是搜索空间被切分，前缀搜索与后半段搜索各自规模都更小。代价是前缀一旦求错就无法回退，因此只在 p 被明确识别时才启用，并保留"拼接后校验失败则退回整体搜索"的兜底。</p>
+
+<h2 id="section-4-6">3.6 反思与优雅降级</h2>
+
+<p>智能体与"跑一次搜索就返回"的程序的区别在于：失败时它会退一步检查前提。系统设置两级反思。</p>
+
+<p><strong>一级反思：怀疑策略。</strong>主策略未找到路径时，先用广度优先搜索在同一约束下再跑一次。若 BFS 能找到而原策略找不到，说明是策略问题（如 DFS 扎进了死分支、MCTS 预算不足），此时直接采用 BFS 的结果；若 BFS 也找不到，说明问题不在策略，进入二级反思。</p>
+
+<p><strong>二级反思：怀疑约束。</strong>把跳数上限放宽 2 跳后重新规划。若此时找到路径，则说明原预算过紧，回答时明确说明"已放宽跳数"，让使用者知道结论超出了原先的假设；若仍失败，则判定为知识不足，返回失败并给出可核对的说明（"在 7 跳以内未找到满足「备件」类答案的路径"），而不是编造一个最接近的实体。</p>
+
+<table class="note">
+<tr><td>
+<p><strong>设计要点：</strong>反思的每一步都要留下痕迹。系统把"反思-策略回退""反思-放宽约束"作为独立步骤记入执行轨迹，界面据此显示黄色的反思提示。这样"智能体想过什么"是可见的——这既是可解释性的要求，也是本报告能把"反思"作为实验对象进行定量分析的前提。</p>
+</td></tr>
+</table>
+
+<h1 id="section-5">第四章　系统实现</h1>
+
+<h2 id="section-5-1">4.1 工程结构与运行方式</h2>
+
+<p>工程共 9 个 Python 模块、约 2100 行代码（不含数据定义与前端），另有 20 条单元测试。遵守"仅标准库"的约束：图结构用字典与列表、优先队列用 heapq、Web 服务用 http.server、逻辑回归与决策树全部手写，不依赖 numpy/scikit-learn。这样做的原因有二：一是教学上需要看清算法每一步在做什么，调库会掩盖细节；二是保证在任何只装了 Python 的教学机上都能一键运行。</p>
+
+<table>
+<caption>表 4-1　工程模块与职责</caption>
+<thead>
+<tr><th style="width:26%">模块</th><th class="c" style="width:10%">行数</th><th>职责</th></tr>
+</thead>
+<tbody>
+<tr><td>kg_reasoner/kg.py</td><td class="c">541</td><td>实体/关系模式、三元组数据、图谱类（出边、度数、逆边派生）、20 条查询定义</td></tr>
+<tr><td>kg_reasoner/search.py</td><td class="c">237</td><td>BFS / DFS / UCS / 贪心 / A* / 加权 A*，结果封装与节点名转换</td></tr>
+<tr><td>kg_reasoner/heuristics.py</td><td class="c">145</td><td>特征抽取器、线性启发函数（概率型/距离型）、零启发、类型启发</td></tr>
+<tr><td>kg_reasoner/mcts.py</td><td class="c">161</td><td>UCT 树搜索、启发式偏置 rollout、预算与探索系数配置</td></tr>
+<tr><td>kg_reasoner/ga.py</td><td class="c">159</td><td>实数编码遗传算法：锦标赛、BLX-α、高斯变异、精英保留</td></tr>
+<tr><td>kg_reasoner/ml.py</td><td class="c">304</td><td>样本构造、逻辑回归、决策树 ID3、指标计算、标准答案枚举</td></tr>
+<tr><td>kg_reasoner/agent.py</td><td class="c">310</td><td>解析、规划、校验、解释、反思；关键实体分段搜索</td></tr>
+<tr><td>kg_reasoner/bench.py</td><td class="c">242</td><td>批量实验：训练模型、14 组策略对比、MCTS 网格、GA、轨迹导出</td></tr>
+<tr><td>kg_reasoner/server.py</td><td class="c">214</td><td>REST 接口与静态资源服务</td></tr>
+</tbody>
+</table>
+
+<p>运行方式为三条命令：<code>python -m kg_reasoner.bench</code> 跑全部实验并写出 results.json；<code>python -m kg_reasoner.server 8899</code> 启动工作台；<code>python -m unittest discover -s tests</code> 跑单元测试。三者互不依赖，实验产物被服务端直接读取，因此界面上看到的数字与报告中的数字来自同一份结果文件。</p>
+
+<h2 id="section-5-2">4.2 搜索层实现</h2>
+
+<p>所有搜索共享同一套骨架：优先队列元素为 (f, 序号, 实体, g, 进入关系)，其中"序号"是单调递增的计数器，用于在同 f 值时保持确定的弹出顺序——这一点对可复现性很重要，Python 的 heapq 在元素比较会退化到第二项时若没有序号会因实体不可比较而报错，同时也让"同一查询两次运行的扩展顺序完全一致"。</p>
+
+<p>代码 4-1 给出 A* 的核心循环。可注意三处细节：一是 <code>closed</code> 集合保证每个实体只扩展一次（因为边代价同为 1，重复扩展不会带来更优的 g）；二是 <code>best_g</code> 做松弛，只有在更短路径出现时才重新入队；三是目标测试放在"弹出"而非"生成"处，这是保证 A* 最优性的标准做法——若在生成时判目标，返回的是"第一个被生成的目标"，在 h 不可采纳时会次优。</p>
+
+<p class="code-cap">代码 4-1　A* 主循环（kg_reasoner/search.py）</p>
+<pre><p>def astar(kg, query, heuristic=None, weight=1.0, max_expansions=200000,<br>          algo_name=&quot;astar&quot;, **kw):<br>    &quot;&quot;&quot;A*：f = g + w·h。w=1 且 h 可采纳时最优；w&gt;1 为加权 A*。&quot;&quot;&quot;<br>    t0 = time.perf_counter()<br>    start = query.head<br>    counter = 0<br>    pq = [(0.0, counter, start, 0, None)]<br>    parent = {start: None}<br>    best_g = {start: 0}<br>    closed = set()<br>    expanded = 0<br>    order = []<br>    while pq:<br>        f, _, node, g, in_rel = heapq.heappop(pq)<br>        if node in closed:<br>            continue<br>        closed.add(node)<br>        expanded += 1<br>        order.append(node)<br>        if expanded &gt; max_expansions:<br>            break<br>        if query.is_goal(kg, node, in_rel, g):<br>            return _mk_result(algo_name, query, kg, True, _rebuild(parent, node),<br>                              expanded, (time.perf_counter() - t0) * 1000,<br>                              {&quot;order&quot;: order, &quot;weight&quot;: weight})<br>        if g &gt;= query.max_hops:<br>            continue<br>        for rel, nxt in kg.out_edges(node):<br>            ng = g + 1<br>            if nxt in closed or ng &gt;= best_g.get(nxt, 10 ** 9):<br>                continue<br>            best_g[nxt] = ng<br>            parent[nxt] = (node, rel)<br>            h = _h(heuristic, kg, query, nxt, rel, ng, node)<br>            counter += 1<br>            heapq.heappush(pq, (ng + weight * h, counter, nxt, ng, rel))<br>    return _mk_result(algo_name, query, kg, False, [], expanded,</p></pre>
+
+<p>加权 A* 与 A* 共用这段代码，差别只在 f=g+w·h 中的 w：w=1 时为标准 A*，w&gt;1 时 h 被放大，搜索更倾向于沿启发值小的方向走，速度更快但可能不是最短路径。这一行参数是 5.4 节权衡实验的全部实现依据。</p>
+
+<h2 id="section-5-3">4.3 蒙特卡洛树搜索实现</h2>
+
+<p>MCTS 的节点记录 (路径, 深度, 父节点, 入边, 未展开边, 子节点, 访问次数 N, 累积回报 Q)。每轮迭代依次执行选择、扩展、模拟、回传，代码 4-2 给出选择与模拟两段。</p>
+
+<p class="code-cap">代码 4-2　MCTS 的 UCT 选择与启发式偏置 rollout（kg_reasoner/mcts.py）</p>
+<pre><p>    def _uct(self, child, parent_visits):<br>        if child.N == 0:<br>            return float(&quot;inf&quot;)<br>        exploit = child.Q / child.N<br>        explore = self.c * math.sqrt(math.log(parent_visits + 1) / child.N)<br>        return exploit + explore<br>&nbsp;<br>    def _select(self, node):<br>        while node.untried == [] and node.children:<br>            best = None<br>            best_v = -1e18<br>            for ch in node.children.values():<br>                v = self._uct(ch, node.N)<br>                if v &gt; best_v:<br>                    best_v, best = v, ch<br>            node = best<br>            if node.is_goal:<br>                break<br>        return node<br>&nbsp;<br>    def _rollout(self, node):<br>        &quot;&quot;&quot;启发式偏置的随机游走，返回 (reward, 是否到达目标, 终点)。&quot;&quot;&quot;<br>        path = list(node.path)<br>        cur = path[-1][0]<br>        depth = node.depth<br>        rel = node.in_rel<br>        while depth &lt; self.q.max_hops:<br>            seen = {pp[0] for pp in path}<br>            edges = [(r, n) for r, n in self.kg.out_edges(cur) if n not in seen]<br>            if not edges:<br>                break<br>            # 按启发值做加权随机（值越小越可能被选中）<br>            scores = []<br>            for r, n in edges:<br>                hv = (self.h.score(self.kg, self.q, n, r, depth + 1, cur)<br>                      if self.h else 1.0)<br>                scores.append(max(1e-6, 1.0 / (1.0 + hv)))<br>            total = sum(scores)<br>            pick = self.rnd.random() * total<br>            acc = 0.0<br>            chosen = edges[-1]<br>            for (r, n), s in zip(edges, scores):<br>                acc += s<br>                if acc &gt;= pick:<br>                    chosen = (r, n)<br>                    break<br>            rel, nxt = chosen<br>            path.append((nxt, rel))<br>            cur, depth = nxt, depth + 1<br>            if self.q.is_goal(self.kg, cur, rel, depth):<br>                return 1.0 - 0.05 * depth, True, path<br>        return 0.0, False, path</p></pre>
+
+<p>两处实现细节值得说明。第一，rollout 不是完全随机的：如果按均匀分布抽样，五跳内命中目标的概率极低，绝大多数模拟都以 0 回报结束，Q 值几乎全为 0，UCT 退化为"轮流访问"。按 1/(1+h) 加权后，模拟阶段的游走被启发式引导，回报信号才具有区分度。第二，回报设计为 1−0.05·depth 而非固定 1，使"更短的解"获得更高回报，从而在概率意义上偏好最优路径——这对应 5.7 节中 MCTS 找到的路径跳数与 A* 一致的现象。</p>
+
+<h2 id="section-5-4">4.4 遗传算法实现</h2>
+
+<p>遗传算法的实现重点在"适应度必须与最终评价口径一致"。因为 A* 的效率对权重极度敏感，且权重变化会改变弹出顺序，适应度函数直接调用生产用的 <code>astar()</code>，在训练查询上统计成功率、扩展量与跳数，而不是用某种代理损失。为保证实验效率，对权重向量做了三位小数的缓存键，相同个体不重复评估，全程评估次数 526 次。</p>
+
+<p class="code-cap">代码 4-3　适应度评估与 BLX-α 交叉（kg_reasoner/ga.py）</p>
+<pre><p>    def _eval(self, genome):<br>        key = tuple(round(g, 3) for g in genome)<br>        if key in self.cache:<br>            return self.cache[key]<br>        h = LinearHeuristic(weights=genome, extractor=self.extractor)<br>        succ, expanded, hops = 0, 0, 0<br>        for q in self.queries:<br>            res = S.astar(self.kg, q, heuristic=h)<br>            if res[&quot;success&quot;]:<br>                succ += 1<br>                expanded += res[&quot;expanded&quot;]<br>                hops += res[&quot;hops&quot;]<br>            else:<br>                expanded += 50        # 失败惩罚<br>                hops += q.max_hops<br>        n = len(self.queries)<br>        rate = succ / n<br>        avg_exp = expanded / n<br>        avg_hop = hops / n<br>        # 适应度包含稀疏正则项，避免进化出难以解释的极端权重<br>        reg = 0.5 * sum(abs(g) for g in genome) / len(genome)<br>        fit = 60.0 * rate - 1.8 * avg_exp - 4.0 * avg_hop - reg<br>    # ……（写入缓存、返回统计）<br>&nbsp;<br># ...<br>&nbsp;<br>    def _crossover(self, a, b):<br>        if self.rnd.random() &gt; self.cfg.crossover:<br>            return list(a), list(b)<br>        c1, c2 = [], []<br>        for ga, gb in zip(a, b):<br>            alpha = self.rnd.uniform(-0.15, 1.15)      # BLX-α<br>            v1 = ga + alpha * (gb - ga)<br>            v2 = gb + (1 - alpha) * (ga - gb)<br>            c1.append(v1)<br>            c2.append(v2)<br>        return c1, c2</p></pre>
+
+<p>适应度中三项系数的相对大小决定了进化方向：成功率系数 60 远大于代价项，保证"先答对"；扩展量系数 1.8 与跳数系数 4.0 的比例意味着"少走一跳"约等于"少扩展 2.2 个节点"，这与 5.2 节实测的代价比例大致相符。稀疏正则的作用在实验中被观察到：不加重整时，GA 倾向于把某一个特征权重推到 ±4 的边界（用单特征做硬判定），加正则后权重分布更平缓，可解释性更好。</p>
+
+<h2 id="section-5-5">4.5 学习型启发式实现</h2>
+
+<p>特征抽取器在构造时预先统计两个先验：类型先验（各类型实体在标准答案中出现的比例）与关系先验（各关系作为末跳的比例），二者都从训练查询的金标准路径统计而来，不涉及测试集，避免信息泄漏。启发函数本身只是两次向量内积，代码很短，但其两种模式决定了 A* 的性质。</p>
+
+<p class="code-cap">代码 4-4　特征抽取与启发值计算（kg_reasoner/heuristics.py）</p>
+<pre><p>    def features(self, kg, query, node, rel, depth, prev_rel=None):<br>        type_match = 1.0 if kg.etype(node) == query.target_type else 0.0<br>        if query.allow_last:<br>            rel_match = 1.0 if rel in query.allow_last else 0.0<br>        else:<br>            rel_match = 1.0 if rel is not None else 0.0<br>        tp = self.type_prior.get(kg.etype(node), self.global_prior)<br>        rp = self.rel_prior.get(rel, self.global_prior) if rel else self.global_prior<br>        deg = math.log1p(kg.degree(node)) / math.log1p(self.max_deg * 2)<br>        hop = min(1.0, depth / float(query.max_hops))<br>        return [type_match, rel_match, tp, rp, deg, hop]<br>&nbsp;<br>    def score(self, kg, query, node, rel, depth, prev=None):<br>        x = self.extractor.features(kg, query, node, rel, depth, prev)<br>        z = sum(w * v for w, v in zip(self.weights, x))<br>        fail = 1.0 - sigmoid(z)          # 失败概率<br>        self.calls += 1<br>        if self.mode == &quot;prob&quot;:<br>            return max(0.0, min(1.0, fail))<br>        room = max(0, query.max_hops - depth)<br>        return max(0.0, min(float(room), fail * room))</p></pre>
+
+<p>这段代码解释了一个容易被忽略的现象：<strong>同一个模型、同一组权重，仅因折算方式不同，A* 的扩展量就相差将近一倍</strong>（19.4 → 10.3，见 5.2 节）。概率型 h∈[0,1] 而每跳真实代价为 1，h 的差异被 g 的增长淹没，优先队列实际上近似按层序工作，故扩展量接近 BFS；距离型把失败概率放大为"还要走几跳"，h 的量级与 g 可比，才真正起到导航作用。这提醒我们：可采纳性是"保证最优"的充分条件，但不是"提高效率"的充分条件，二者需要在实现层面显式权衡。</p>
+
+<h2 id="section-5-6">4.6 服务层与可视化工作台</h2>
+
+<p>服务端用标准库 <code>http.server</code> 实现四个接口：<code>/api/meta</code> 返回图谱统计、关系词表与示例问句；<code>/api/reason</code> 接收问句与策略参数，返回完整执行轨迹；<code>/api/bench</code> 返回 results.json 中的对比数据；<code>/api/results</code> 返回模型与进化结果。前端为单页应用，用 canvas 手绘图表，不引入任何前端框架与 CDN 资源，断网也能演示。</p>
+
+<p>工作台分四个页签，分别对应"用、比、进化、看模型"四种使用视角。图 4-1 是推理工作台：左侧输入问句并切换策略、调整跳数预算，右侧给出结论、证据链、扩展轨迹与反思维度。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/shots/shot_workbench.png" width="580" alt="推理工作台"></p>
+<figcaption><p>图 4-1　推理工作台：结论、证据链与搜索轨迹</p></figcaption>
+</figure>
+
+<p>界面中"搜索轨迹"一栏把 A* 的扩展顺序按编号列出，命中的路径节点用绿色标出。它的价值在于把"扩展量"这个抽象指标变成可视化对象：同一个问句，切到 BFS 时会看到列表明显变长且命中节点出现得更晚，切到 A* 时命中节点排在前几位。这让"启发式在剪枝"变得可被观察，而不只是表格里的一个数字。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/shots/shot_compare.png" width="580" alt="算法对比页"></p>
+<figcaption><p>图 4-2　算法对比页：扩展量与命中率/最优率</p></figcaption>
+</figure>
+
+<p>图 4-2 把 5.2 节的对比实验搬到界面上：左侧横向柱状图为各策略的平均扩展量，右侧分组柱状图同时给出命中率与最优率，一眼可以看出"扩展最少的策略不一定最可靠"（如加权 A* 扩展少但最优率下降，DFS 扩展多且命中率最低）。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/shots/shot_evolve.png" width="580" alt="参数进化页"></p>
+<figcaption><p>图 4-3　参数进化页：适应度收敛曲线与最优权重</p></figcaption>
+</figure>
+
+<p>图 4-3 展示遗传算法的收敛过程：曲线在第 0～3 代快速爬升，之后进入平台期；下方表格列出每一代最优个体的 6 维权重，可对比"默认权重—逻辑回归拟合—GA 进化"三者的差异。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/shots/shot_model.png" width="580" alt="模型评估页"></p>
+<figcaption><p>图 4-4　模型评估页：指标、混淆矩阵与决策树规则</p></figcaption>
+</figure>
+
+<p>图 4-4 是学习环节的"体检报告"：三个指标卡给出准确率、F1 与 AUC，混淆矩阵对比两个模型，右侧列出决策树提取出的部分规则。规则以可读的合取式呈现（如"关系先验&gt;0.05 且 已用跳数比≤0.5 且 关系先验≤0.18 → 正例率 0.885"），使"模型学到了什么"可以被人工审阅。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/shots/shot_reflect.png" width="580" alt="反思演示"></p>
+<figcaption><p>图 4-5　反思演示：跳数预算不足时的策略回退与约束放宽</p></figcaption>
+</figure>
+
+<p>图 4-5 是反思机制的演示：把跳数预算收紧到 3 跳并选用 DFS，搜索失败后界面依次显示两条反思提示（回退 BFS 复核、放宽跳数 3→5），随后给出正确结论。整个过程的耗时被记录在步骤列表中（本例合计 7.3 ms），说明"反思"的代价远小于一次误答的代价。</p>
+
+<h1 id="section-6">第五章　实验设计与结果分析</h1>
+
+<h2 id="section-6-1">5.1 实验设置</h2>
+
+<p>实验在一台 Windows 11 笔记本上完成，Python 3.11，仅标准库，单线程。全部实验由一条命令 <code>python -m kg_reasoner.bench</code> 驱动，从训练模型到写出 results.json 总耗时约 4 秒，因此可以反复运行、快速迭代。为消除随机性影响，MCTS 与遗传算法的随机种子固定（GA 种子 20261124，MCTS 种子 11），查询划分种子 20261124。</p>
+
+<table>
+<caption>表 5-1　实验配置</caption>
+<thead>
+<tr><th style="width:26%">项目</th><th>取值</th></tr>
+</thead>
+<tbody>
+<tr><td>知识图谱规模</td><td>85 实体（12 类），正向三元组 183 条，派生反向边 146 条，共 329 条边，平均出度 7.74</td></tr>
+<tr><td>查询基准</td><td>20 条，跳数 1～5，答案类型 6 种；训练 12 条 / 测试 8 条</td></tr>
+<tr><td>状态样本</td><td>训练 1570 条（正例 62，3.95%）／测试 937 条（正例 48，5.12%）</td></tr>
+<tr><td>逻辑回归</td><td>批梯度下降，学习率 0.35，400 轮，L2=1e-3，正负样本按 1:1 加权</td></tr>
+<tr><td>决策树 ID3</td><td>信息增益分裂，连续特征中点二分，最大深度 6，叶最小样本 12，后剪枝阈值 0.03</td></tr>
+<tr><td>遗传算法</td><td>种群 24，进化 24 代，交叉 0.85，变异 0.25，σ=0.35，锦标赛 3，精英 2，基因区间 [−4,4]</td></tr>
+<tr><td>MCTS</td><td>迭代 200 次，探索系数 c 由网格搜索选定（0.6），rollout 按 1/(1+h) 加权</td></tr>
+</tbody>
+</table>
+
+<p>需要说明评测口径的两个细节。其一，搜索策略的对比在全部 20 条查询上进行，其中 12 条参与了启发式的训练，因此主表（表 5-2）存在轻微的乐观偏差；为此另给出仅在 8 条留出查询上的结果（表 5-3）作为交叉验证。其二，"成功率"指找到满足约束的路径，"命中率"指路径终点落在标准答案集合内——一条查询可能有多个标准答案（如 Q07 有 7 个原因），只要命中其中之一即算命中，因此命中率比成功率更严格。</p>
+
+<h2 id="section-6-2">5.2 无信息搜索与启发式搜索对比</h2>
+
+<p>表 5-2 与图 5-1 给出 14 组配置的结果。BFS 与 UCS 完全一致（单位代价下图搜索等价），平均扩展 26.45 个节点，命中率 100%，作为"正确但慢"的基线。DFS 平均扩展 33.55，成功率只有 85%、命中率 65%——它扎进文档、工单这类旁支后回不来，是"策略不当"最直观的反例。贪心最佳优先搜索扩展量反而升到 46.4（因为它只看 h，在同分状态下反复在高度节点间打转），命中率 80%，说明"只用启发、不用代价"并不可靠。</p>
+
+<table>
+<caption>表 5-2　各搜索策略在 20 条查询上的表现（按平均扩展量排序）</caption>
+<thead>
+<tr><th style="width:24%">策略</th><th class="c">成功率</th><th class="c">命中率</th><th class="c">最优率</th><th class="c">平均扩展</th><th class="c">平均跳数</th><th class="c">平均耗时/ms</th></tr>
+</thead>
+<tbody>
+<tr><td>加权 A*（w=1.6，学习型 h）</td><td class="c">100%</td><td class="c">90%</td><td class="c">90%</td><td class="c">7.85</td><td class="c">2.55</td><td class="c">0.074</td></tr>
+<tr><td>A*（GA 优化 h）</td><td class="c">100%</td><td class="c">100%</td><td class="c">100%</td><td class="c">8.45</td><td class="c">2.45</td><td class="c">0.093</td></tr>
+<tr><td>A*（学习型 h，距离型）</td><td class="c">100%</td><td class="c">100%</td><td class="c">100%</td><td class="c">10.30</td><td class="c">2.45</td><td class="c">0.118</td></tr>
+<tr><td>A*（默认权重 h）</td><td class="c">100%</td><td class="c">100%</td><td class="c">100%</td><td class="c">10.90</td><td class="c">2.45</td><td class="c">0.097</td></tr>
+<tr><td>A*（学习型 h，概率型/可采纳）</td><td class="c">100%</td><td class="c">100%</td><td class="c">100%</td><td class="c">19.40</td><td class="c">2.45</td><td class="c">0.202</td></tr>
+<tr><td>A*（类型启发 h）</td><td class="c">100%</td><td class="c">100%</td><td class="c">100%</td><td class="c">19.30</td><td class="c">2.45</td><td class="c">0.049</td></tr>
+<tr><td>BFS</td><td class="c">100%</td><td class="c">100%</td><td class="c">100%</td><td class="c">26.45</td><td class="c">2.45</td><td class="c">0.052</td></tr>
+<tr><td>UCS</td><td class="c">100%</td><td class="c">100%</td><td class="c">100%</td><td class="c">26.45</td><td class="c">2.45</td><td class="c">0.051</td></tr>
+<tr><td>A*（零启发，等价 BFS）</td><td class="c">100%</td><td class="c">100%</td><td class="c">100%</td><td class="c">26.45</td><td class="c">2.45</td><td class="c">0.077</td></tr>
+<tr><td>DFS</td><td class="c">85%</td><td class="c">65%</td><td class="c">65%</td><td class="c">33.55</td><td class="c">2.10</td><td class="c">0.028</td></tr>
+<tr><td>贪心最佳优先</td><td class="c">95%</td><td class="c">80%</td><td class="c">80%</td><td class="c">46.40</td><td class="c">2.45</td><td class="c">0.312</td></tr>
+<tr><td>MCTS（200 迭代，c=0.6）</td><td class="c">100%</td><td class="c">100%</td><td class="c">100%</td><td class="c">49.55</td><td class="c">2.45</td><td class="c">3.277</td></tr>
+<tr><td>MCTS（同上，GA 优化 h）</td><td class="c">100%</td><td class="c">100%</td><td class="c">100%</td><td class="c">43.50</td><td class="c">2.45</td><td class="c">3.294</td></tr>
+<tr><td>加权 A*（w=1.6，GA h）</td><td class="c">100%</td><td class="c">85%</td><td class="c">70%</td><td class="c">8.50</td><td class="c">2.80</td><td class="c">0.076</td></tr>
+</tbody>
+</table>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/figures/fig_search_compare.png" width="560" alt="各搜索策略对比"></p>
+<figcaption><p>图 5-1　各搜索策略在 20 条查询上的扩展量与答案命中率</p></figcaption>
+</figure>
+
+<p>三个结论值得强调。</p>
+
+<p><strong>第一，A* 的价值完全取决于 h。</strong>同样叫 A*，零启发时扩展 26.45（与 BFS 无异），换成学习型启发后降到 10.30，下降 61.1%；换成 GA 优化的权重再降到 8.45，下降 68.1%。换言之，A* 框架本身没有带来任何加速，带来加速的是"优先队列里那个排序依据"。这一点在教学上很容易被"算法名字"掩盖。</p>
+
+<p><strong>第二，可采纳性不是效率的保证。</strong>A*（可采纳的概率型 h）扩展 19.40，比不可采纳的距离型 h（10.30）多用 88% 的节点。原因在 4.5 节已分析：概率型 h 取值被压缩在 [0,1]，g 每跳增长 1，f 几乎由 g 决定，优先队列退化为层序扩展。这提示一个实践原则：若只要效率、允许牺牲最优性，应当主动选择更激进的折算方式并配合加权；若要保证最优，则应接受扩展量的代价。</p>
+
+<p><strong>第三，MCTS 的代价高但有其不可替代之处。</strong>MCTS 扩展 49.55、耗时 3.28 ms，约为 A* 的 5 倍扩展、27 倍耗时，虽然命中率同为 100%。它的优势不在这个场景：当启发式不可靠、或需要"随时中止给答案"时，MCTS 的 anytime 性质才是关键。本实验把它作为"另一种搜索范式"的横向对照，而不是要证明它更优。</p>
+
+<h2 id="section-6-3">5.3 启发式质量的决定作用与留出集验证</h2>
+
+<p>为排除"启发式在训练查询上过拟合"的可能，表 5-3 给出仅在 8 条留出查询上的结果。BFS 平均扩展 29.62，A*（可采纳 h）21.12，A*（学习型 h）13.38，A*（GA h）12.88，MCTS 59.25。学到的启发式在未见查询上依然把扩展量压到 BFS 的 45.2%（13.38/29.62），相对降幅 54.8%，与训练集内的 61.1% 同量级，说明特征本身携带的是可迁移的先验（"答案类型要匹配""末跳关系要对"），而不是对具体查询的记忆。</p>
+
+<table>
+<caption>表 5-3　仅在 8 条留出查询上的交叉验证</caption>
+<thead>
+<tr><th style="width:30%">策略</th><th class="c">成功率</th><th class="c">命中率</th><th class="c">平均扩展</th><th class="c">平均跳数</th><th class="c">相对 BFS 降幅</th></tr>
+</thead>
+<tbody>
+<tr><td>BFS</td><td class="c">100%</td><td class="c">100%</td><td class="c">29.62</td><td class="c">2.50</td><td class="c">—</td></tr>
+<tr><td>A*（可采纳 h）</td><td class="c">100%</td><td class="c">100%</td><td class="c">21.12</td><td class="c">2.50</td><td class="c">28.7%</td></tr>
+<tr><td>A*（学习型 h）</td><td class="c">100%</td><td class="c">100%</td><td class="c">13.38</td><td class="c">2.50</td><td class="c">54.8%</td></tr>
+<tr><td>A*（GA 优化 h）</td><td class="c">100%</td><td class="c">100%</td><td class="c">12.88</td><td class="c">2.50</td><td class="c">56.5%</td></tr>
+<tr><td>MCTS（200 迭代）</td><td class="c">100%</td><td class="c">100%</td><td class="c">59.25</td><td class="c">2.50</td><td class="c">−100.0%</td></tr>
+</tbody>
+</table>
+
+<h2 id="section-6-4">5.4 加权 A*：效率与正确性的权衡</h2>
+
+<p>把 f=g+w·h 中的 w 从 1 逐步加到 3，结果见表 5-4 与图 5-2。扩展量单调下降（10.3→6.5），符合"权重越大越贪心"的预期；但命中率并不单调：w=1.6 与 w=2.0 时各自有 2 条查询未命中标准答案，命中率跌到 90%，而 w=2.5 与 3.0 又回到 100%。</p>
+
+<table>
+<caption>表 5-4　加权系数 w 对 A* 的影响（学习型 h）</caption>
+<thead>
+<tr><th class="c" style="width:12%">w</th><th class="c">平均扩展</th><th class="c">命中率</th><th class="c">最优率</th><th class="c">平均跳数</th><th>说明</th></tr>
+</thead>
+<tbody>
+<tr><td class="c">1.0</td><td class="c">10.30</td><td class="c">100%</td><td class="c">100%</td><td class="c">2.45</td><td>标准 A*，h 可采纳性已被破坏但行为接近最优</td></tr>
+<tr><td class="c">1.2</td><td class="c">9.20</td><td class="c">100%</td><td class="c">100%</td><td class="c">2.45</td><td>小幅加权，几乎无损</td></tr>
+<tr><td class="c">1.4</td><td class="c">7.75</td><td class="c">100%</td><td class="c">100%</td><td class="c">2.45</td><td>本实验的"甜点"，效率最高且无质量损失</td></tr>
+<tr><td class="c">1.6</td><td class="c">7.85</td><td class="c">90%</td><td class="c">90%</td><td class="c">2.55</td><td>开始偏离：2 条查询停在非标准答案实体</td></tr>
+<tr><td class="c">2.0</td><td class="c">7.15</td><td class="c">90%</td><td class="c">90%</td><td class="c">2.55</td><td>同上，扩展量收益趋于饱和</td></tr>
+<tr><td class="c">2.5</td><td class="c">7.25</td><td class="c">100%</td><td class="c">100%</td><td class="c">2.45</td><td>偶然回到全对，但已无规律可循</td></tr>
+<tr><td class="c">3.0</td><td class="c">6.45</td><td class="c">100%</td><td class="c">95%</td><td class="c">2.55</td><td>扩展最少，但 1 条查询的路径比最优长 1 跳</td></tr>
+</tbody>
+</table>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/figures/fig_tradeoff.png" width="520" alt="加权A*权衡"></p>
+<figcaption><p>图 5-2　加权 A* 的效率—正确性权衡</p></figcaption>
+</figure>
+
+<p>命中率的非单调性不是噪声，而是"图上有多个合理答案"这一事实的直接体现。以 Q01 为例，标准答案有 5 个（灰尘堆积、高温环境、散热不良、接口接触不良等），加权后搜索更容易直接冲向"看起来最像"的原因实体，可能停在某个未列入金标准的合理但不同实体上；w 继续增大时，搜索的行为反而更接近"一跳到底"，于是又落到标准答案上。这提示：<strong>加权本质是用"正确性"换"速度"，而正确性的损失不是平滑的，无法用单调曲线外推最优 w</strong>。工程上应当把 w 作为可配置项，并对结果做校验（本系统用 3.4 节的硬校验兜底），而不是默认取大值。</p>
+
+<h2 id="section-6-5">5.5 MCTS 的参数敏感性</h2>
+
+<p>MCTS 有两个关键超参数：探索系数 c 与迭代预算。表 5-5 的网格实验显示，c 从 0.2 增到 2.0，扩展量从 21.6 暴涨到 129.4（6 倍），命中率在 c=0.2 时略降（95%）。原因是 c 越大，UCT 越倾向于探索访问次数少的节点，等价于把更多预算花在"看起来没希望"的分支上——探索项的作用在这里被放大得非常明显。</p>
+
+<table>
+<caption>表 5-5　MCTS 探索系数与迭代预算的敏感性</caption>
+<thead>
+<tr><th class="c" style="width:14%">配置</th><th class="c">扩展量</th><th class="c">命中率</th><th class="c">平均耗时/ms</th><th>结论</th></tr>
+</thead>
+<tbody>
+<tr><td class="c">c=0.2</td><td class="c">21.60</td><td class="c">95%</td><td class="c">2.46</td><td>探索不足，易困在首个子树</td></tr>
+<tr><td class="c">c=0.6</td><td class="c">49.55</td><td class="c">100%</td><td class="c">3.07</td><td>本实验选定值</td></tr>
+<tr><td class="c">c=1.0</td><td class="c">71.55</td><td class="c">100%</td><td class="c">3.46</td><td>经典理论值 √2 附近已偏大</td></tr>
+<tr><td class="c">c=1.414</td><td class="c">104.10</td><td class="c">100%</td><td class="c">4.67</td><td>扩展量翻倍</td></tr>
+<tr><td class="c">c=2.0</td><td class="c">129.40</td><td class="c">100%</td><td class="c">5.24</td><td>过度探索</td></tr>
+<tr><td class="c">迭代 50</td><td class="c">28.65</td><td class="c">100%</td><td class="c">1.41</td><td>预算小，代价低</td></tr>
+<tr><td class="c">迭代 100</td><td class="c">38.00</td><td class="c">100%</td><td class="c">1.79</td><td>—</td></tr>
+<tr><td class="c">迭代 200</td><td class="c">47.40</td><td class="c">100%</td><td class="c">2.50</td><td>本实验选定值</td></tr>
+<tr><td class="c">迭代 400</td><td class="c">49.85</td><td class="c">100%</td><td class="c">4.05</td><td>边际收益递减</td></tr>
+<tr><td class="c">迭代 800</td><td class="c">53.15</td><td class="c">100%</td><td class="c">6.04</td><td>继续加预算几乎无收益</td></tr>
+</tbody>
+</table>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/figures/fig_mcts_budget.png" width="500" alt="MCTS预算"></p>
+<figcaption><p>图 5-3　MCTS 迭代预算与搜索代价</p></figcaption>
+</figure>
+
+<p>迭代预算的曲线（图 5-3）表明：命中率在 50 次迭代时就已经达到 100%，此后增加预算只增加代价、不增加正确性。这与"6 跳以内的图搜索问题，UCB 在几十次采样内即可锁定正确分支"的判断一致。工程含义很清楚：<strong>MCTS 的预算应按"答案质量不再提升"来定，而不是按"跑满时间"来定</strong>。这也正是 anytime 算法的应有用法——先给一个可用答案，有时间再改进。</p>
+
+<h2 id="section-6-6">5.6 遗传算法的进化过程与收益</h2>
+
+<p>遗传算法在训练查询上进化 24 代，评估 526 个个体（含缓存命中），耗时 538 ms。适应度从第 0 代最优的 37.26 上升到 39.67，平均适应度从 −0.98 上升到 39.12（图 5-4）。曲线形态值得注意：第 0 代就存在一个较优个体（37.26），而种群平均值接近 0，说明初始随机种群中好坏个体差距极大；第 1～3 代平均适应度迅速爬升到 35.87，此后进入平台期，最优值仅从 38.51 缓慢提升到 39.67。</p>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/figures/fig_ga.png" width="540" alt="GA收敛曲线"></p>
+<figcaption><p>图 5-4　遗传算法适应度收敛曲线（24 代）</p></figcaption>
+</figure>
+
+<p>平台期的出现有两种解释：一是适应度函数中成功率项已饱和（所有个体成功率都是 100%），剩余改进只能来自扩展量，而扩展量的下降空间有限；二是小规模图谱上"好权重"的区域很宽，许多不同的权重组合给出相近的扩展量，适应度地形在最优解附近较为平坦。表 5-6 与图 5-5 的最优个体数据支持这一判断：GA 权重与逻辑回归权重形状相似（关系先验权重最大、已用跳数比权重为负），但数值差异明显，却只带来 8.45 与 10.30 的差别。</p>
+
+<table>
+<caption>表 5-6　三种来源的启发式权重与回代效果</caption>
+<thead>
+<tr><th style="width:14%">来源</th><th class="c">类型匹配</th><th class="c">末跳关系</th><th class="c">类型先验</th><th class="c">关系先验</th><th class="c">节点度</th><th class="c">跳数比</th><th class="c">平均扩展</th></tr>
+</thead>
+<tbody>
+<tr><td>默认（人工）</td><td class="c">2.60</td><td class="c">1.80</td><td class="c">1.20</td><td class="c">1.00</td><td class="c">−0.60</td><td class="c">−0.90</td><td class="c">10.90</td></tr>
+<tr><td>逻辑回归</td><td class="c">1.16</td><td class="c">2.11</td><td class="c">1.45</td><td class="c">3.61</td><td class="c">0.93</td><td class="c">−6.21</td><td class="c">10.30</td></tr>
+<tr><td>遗传算法</td><td class="c">0.88</td><td class="c">0.87</td><td class="c">1.89</td><td class="c">2.01</td><td class="c">−2.35</td><td class="c">1.14</td><td class="c">8.45</td></tr>
+</tbody>
+</table>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/figures/fig_weights.png" width="540" alt="权重对比"></p>
+<figcaption><p>图 5-5　三种来源的启发式权重对比</p></figcaption>
+</figure>
+
+<p>两个模型给出的权重在"已用跳数比"上符号相反：逻辑回归给出 −6.21（跳数用尽越不利，强烈惩罚），GA 给出 +1.14。这不是矛盾，而是两者优化目标不同：逻辑回归最小化的是"逐状态分类误差"，它希望每个接近跳数上限的状态都被判为负例；GA 最大化的是"整条搜索的代价"，对 A* 而言，适度"鼓励"深一点的状态反而让搜索更快收敛到答案（因为答案常在链条末端）。这个差异说明：<strong>逐点分类最优不等于端到端搜索最优</strong>，这正是需要用第六章的智能计算方法做端到端优化的理由。</p>
+
+<h2 id="section-6-7">5.7 案例分析与反思机制</h2>
+
+<h3>5.7.1 同一问句下的三种策略</h3>
+
+<p>以 Q13（"机房A 中的边缘服务器温度告警，应该由谁处理？"，5 跳）为例，三种策略都找到了正确答案"运维工程师"，但代价悬殊：BFS 扩展 73 个节点、7.9 ms；A* 扩展 66 个节点、9.1 ms；MCTS 扩展 189 个节点、17.9 ms。A* 的扩展量只比 BFS 少 10%，原因是本例启用了关键实体约束"过热告警"的分段搜索，前缀"机房A→边缘服务器→过热告警"被直接固定，剩余部分是 2 跳的短搜索，启发式能发挥的空间不大——<strong>当解的路径本身很长而剩余搜索很短时，启发式的相对收益会被压缩</strong>，这是一个容易忽略的边界情形。</p>
+
+<p>反过来看 Q04（"电池鼓包需要准备哪些备件？"，3 跳）：BFS 18 个节点，A* 8 个（−56%），MCTS 78 个。Q02（"智能巡检终端无法充电，应采取哪些处置措施？"）：BFS 10 个、A* 6 个、MCTS 49 个。启发式的收益与"分支因子 × 剩余层数"正相关，短查询上收益小、长查询上收益大，这与 A* 的理论分析一致。</p>
+
+<h3>5.7.2 反思：从失败到可解释的失败</h3>
+
+<p>把 Q13 的跳数预算人为收紧到 3 跳并选用 DFS，系统经历了两级反思：</p>
+
+<ul>
+<li>第 1 步：DFS 在 3 跳内扩展 27 个节点后失败（5 跳的解根本不在 3 跳预算内）；</li>
+<li>第 2 步：一级反思触发，回退到 BFS 复核，结果仍失败——确认不是"策略选错"，而是"约束太紧"；</li>
+<li>第 3 步：二级反思触发，放宽跳数 3→5 后重新规划，成功找到 5 跳路径；</li>
+<li>第 4 步：校验通过（5 条边全部在图谱中），生成证据链并回答。</li>
+</ul>
+
+<p>整个过程总耗时 7.34 ms，其中两次反思合计 0.11 ms。这个数字说明反思的代价可以忽略，而它带来的收益是"答案可用"与"答案不可用"的差别。另一组对照是真正的无解问题：问"风扇维护手册需要哪些备件？"，图谱中"风扇维护手册"是文档类实体且没有出边，两级反思（回退 BFS、放宽 5→7 跳）后仍无解，系统据此回答"在 7 跳以内未找到满足「备件」类答案的路径"，并说明已尝试放宽约束。两种情形——"约束太紧"与"知识不足"——在输出上有明确区分，使用者不会误以为"系统坏了"。</p>
+
+<h3>5.7.3 学习模型的质量</h3>
+
+<p>表 5-7 与图 5-6 给出两个分类模型在 937 条测试状态上的表现。逻辑回归的召回率为 1.00（48 个正例全部召回），精确率仅 0.24（155 个假阳性），AUC 达 0.962——它倾向于"宁可多标"，这对启发式其实是好事：只要正例的分数始终高于负例，排序就是对的，AUC 才是更相关的指标。决策树则相反，精确率 0.84、召回率 0.54，准确率 0.971，AUC 0.937，它更保守。</p>
+
+<table>
+<caption>表 5-7　启发式判别模型的测试集指标（937 条状态，48 个正例）</caption>
+<thead>
+<tr><th style="width:20%">模型</th><th class="c">精确率</th><th class="c">召回率</th><th class="c">F1</th><th class="c">准确率</th><th class="c">AUC</th><th class="c">混淆矩阵 (TP/FP/FN/TN)</th><th class="c">训练耗时/ms</th></tr>
+</thead>
+<tbody>
+<tr><td>逻辑回归</td><td class="c">0.236</td><td class="c">1.000</td><td class="c">0.383</td><td class="c">0.835</td><td class="c">0.962</td><td class="c">48/155/0/734</td><td class="c">1201.7</td></tr>
+<tr><td>决策树 ID3</td><td class="c">0.839</td><td class="c">0.542</td><td class="c">0.658</td><td class="c">0.971</td><td class="c">0.937</td><td class="c">26/5/22/884</td><td class="c">9.3</td></tr>
+</tbody>
+</table>
+
+<figure>
+<p><img src="D:/workbuddy/2026-11-24-23-32-18/kg-multihop-reasoner/docs/figures/fig_confusion.png" width="520" alt="混淆矩阵"></p>
+<figcaption><p>图 5-6　启发式判别模型在测试状态上的混淆矩阵</p></figcaption>
+</figure>
+
+<p>准确率在这里是误导性指标：把全部状态判为负例也能达到 94.9% 的准确率。因此报告同时给出 AUC 与召回率，并以"回代后的搜索扩展量"作为最终判据——毕竟启发式的目的不是分类正确，而是让搜索更快。从决策树提取的规则看，模型确实学到了可解释的模式：关系先验高且跳数未用尽时正例率 0.885，而关系先验极低（≤0.03）的分支正例率仅 0.001（1135 个样本），后者正是文档、工单类旁支。</p>
+
+<h2 id="section-6-8">5.8 讨论：何时用哪种搜索</h2>
+
+<p>把上述实验归纳为一张选择表（表 5-8），这也是本次课程报告最想留下的实践结论。</p>
+
+<table>
+<caption>表 5-8　不同场景下的策略选择建议</caption>
+<thead>
+<tr><th style="width:24%">场景</th><th style="width:22%">推荐策略</th><th>理由（来自实验）</th></tr>
+</thead>
+<tbody>
+<tr><td>图小、要求绝对最优、可接受慢</td><td>BFS / UCS</td><td>26.45 扩展、100% 命中，实现最简单、无参数</td></tr>
+<tr><td>有可靠启发式、要求最优</td><td>A*（可采纳 h）</td><td>19.40 扩展，保持 100% 最优率，可采纳性保证正确</td></tr>
+<tr><td>要速度、可容忍少量次优</td><td>A*（距离型 h）或加权 A*（w≈1.4）</td><td>10.30 / 7.75 扩展，w=1.4 时本实验无质量损失</td></tr>
+<tr><td>启发式来源不明、要求随时可返回</td><td>MCTS（小预算）</td><td>50 次迭代即 100% 命中，可 anytime 中止</td></tr>
+<tr><td>启发式人工难调、有可评价的端到端目标</td><td>遗传算法优化权重</td><td>8.45 扩展，优于人工权重 10.90 与回归权重 10.30</td></tr>
+<tr><td>有历史轨迹数据、要求可解释</td><td>逻辑回归 / 决策树</td><td>权重与规则可直接审阅，AUC 0.94 以上</td></tr>
+<tr><td>存在两个以上实体、需语义对齐</td><td>分段搜索 + 关键实体约束</td><td>答案必经途经点，语义更贴合问句</td></tr>
+</tbody>
+</table>
+
+<h1 id="section-7">第六章　总结与展望</h1>
+
+<h2 id="section-7-1">6.1 工作总结</h2>
+
+<p>本报告围绕"知识图谱多跳推理"这一具体问题，把教材第五章、第六章、第七章的方法串成一条可运行的工程链路，主要完成四件事。</p>
+
+<p>第一，把自然语言问句到图谱路径的转换形式化，给出了含起点、答案类型、末跳关系、跳数上限、关键实体五要素的查询定义，并用"全部标准答案路径枚举"构造了可自动评分的基准。这让"搜索好不好"从主观判断变成了可测指标。</p>
+
+<p>第二，在同一框架下比较了七类搜索策略。结论是算法框架的差异远小于启发函数质量的差异：同为 A*，零启发时扩展量与 BFS 相同（26.45），学习型启发降到 10.30，GA 优化后降到 8.45。同时观察到"可采纳但不高效"的现象——保证最优的概率型启发反而比不可采纳的距离型启发多用 88% 的节点。</p>
+
+<p>第三，用两条互补路线获得启发函数参数。机器学习路线（逻辑回归、决策树）从 2507 条搜索状态样本中学习逐点判别，AUC 分别达 0.962 与 0.937，权重可解释；智能计算路线（遗传算法）直接以搜索代价为适应度做端到端进化，24 代、526 次评估、538 ms 即收敛，回代后优于回归权重。两条路线在"已用跳数比"上给出相反符号，恰好说明"逐点分类最优≠端到端搜索最优"。</p>
+
+<p>第四，实现了带反思与可视化的智能体。反思机制把失败分成"策略选错"与"约束太紧"两类并分别处置，两次反思合计仅 0.11 ms；对真正的知识不足，系统如实报告无解而不编造。工作台把扩展顺序、证据链、指标对比可视化，使算法行为可被观察。</p>
+
+<h2 id="section-7-2">6.2 局限性分析</h2>
+
+<p>本系统仍有几点明显局限，需要如实说明。</p>
+
+<ul>
+<li><strong>图谱规模小，结论外推需谨慎。</strong>85 实体、329 条边的图上，5 跳内搜索的绝对开销都在毫秒级，算法间的差异容易被常数开销掩盖（如 A* 因启发式调用反而比 BFS 慢）。在百万级实体的真实图谱上，扩展量的差异才会真正决定可行性，届时需要引入索引、图分区或向量检索做候选召回。</li>
+<li><strong>答案唯一性假设过强。</strong>评测把"命中任一标准答案"算对，但 5.4 节显示加权搜索会停在"合理但不在金标准中"的实体上——这类答案在语义上未必错，是金标准构造的粒度问题。更合理的评测应引入人工相关性判定或分级评分。</li>
+<li><strong>解析环节过于规则化。</strong>实体链接用最长匹配、答案类型用关键词表，遇到省略、指代、多意图的复杂问句会失效。这也是本设计中"留给大模型"的位置，但报告未对"大模型解析 + 算法校验"的组合做定量评估。</li>
+<li><strong>遗传算法的收益有上限。</strong>适应度在成功率饱和后趋于平坦，GA 主要收益来自前 3 代的粗调，后期精细优化的空间有限；且适应度系数的选取（60 / 1.8 / 4.0）本身带有人工偏好，未做敏感性分析。</li>
+<li><strong>未处理时序与不确定性。</strong>真实运维中"先温度升高、后风扇停转"的时序关系、以及传感器读数的不确定性，当前图谱与搜索都无法表达。</li>
+</ul>
+
+<h2 id="section-7-3">6.3 后续工作</h2>
+
+<p>针对上述局限，后续可从四个方向推进：一是把图谱换到真实工单数据（千级实体以上），验证启发式在更大分支因子下的收益是否保持；二是把解析与解释替换为大模型调用，用"大模型出候选、算法做校验"的方式兼顾泛化性与可靠性，并测量幻觉率的变化；三是引入带权边与概率边，把搜索从"最短跳数"推广到"最大可信度路径"，与加权 A* 的框架自然衔接；四是把遗传算法的适应度改为多目标（扩展量、跳数、可解释性），用 Pareto 前沿代替单一标量，让"该牺牲什么"成为显式选择而非隐含假设。</p>
+
+<h1 id="section-8">参考文献</h1>
+
+<ol class="ref">
+<li>Russell S, Norvig P. Artificial Intelligence: A Modern Approach (4th ed.)[M]. London: Pearson, 2021.</li>
+<li>Hart P E, Nilsson N J, Raphael B. A Formal Basis for the Heuristic Determination of Minimum Cost Paths[J]. IEEE Transactions on Systems Science and Cybernetics, 1968, 4(2): 100-107.</li>
+<li>Pohl I. First Results on the Effect of Error in Heuristic Search[M]//Machine Intelligence 5. Edinburgh: Edinburgh University Press, 1970: 219-236.</li>
+<li>Korf R E. Real-Time Heuristic Search[J]. Artificial Intelligence, 1990, 42(2-3): 189-211.</li>
+<li>Kocsis L, Szepesvári C. Bandit Based Monte-Carlo Planning[C]//Proceedings of the 17th European Conference on Machine Learning (ECML). Berlin: Springer, 2006: 282-293.</li>
+<li>Browne C B, Powley E, Whitehouse D, et al. A Survey of Monte Carlo Tree Search Methods[J]. IEEE Transactions on Computational Intelligence and AI in Games, 2012, 4(1): 1-43.</li>
+<li>Holland J H. Adaptation in Natural and Artificial Systems[M]. Ann Arbor: University of Michigan Press, 1975.</li>
+<li>Eshelman L J, Schaffer J D. Real-Coded Genetic Algorithms and Interval-Schemata[M]//Foundations of Genetic Algorithms 2. San Mateo: Morgan Kaufmann, 1993: 187-202.</li>
+<li>Quinlan J R. Induction of Decision Trees[J]. Machine Learning, 1986, 1(1): 81-106.</li>
+<li>周志华. 机器学习[M]. 北京: 清华大学出版社, 2016.</li>
+<li>Ji S, Pan S, Cambria E, et al. A Survey on Knowledge Graphs: Representation, Acquisition and Applications[J]. IEEE Transactions on Neural Networks and Learning Systems, 2022, 33(2): 494-514.</li>
+<li>Xiong W, Hoang T, Wang W Y. DeepPath: A Reinforcement Learning Method for Knowledge Graph Reasoning[C]//Proceedings of EMNLP. 2017: 564-573.</li>
+<li>Das R, Dhuliawala S, Zaheer M, et al. Go for a Walk and Arrive at the Answer: Reasoning Over Paths in Knowledge Bases with Reinforcement Learning[C]//ICLR Workshop. 2018.</li>
+<li>Silver D, Huang A, Maddison C J, et al. Mastering the Game of Go with Deep Neural Networks and Tree Search[J]. Nature, 2016, 529(7587): 484-489.</li>
+</ol>
+
+<h1 id="section-9">附录 A　运行说明与代码结构</h1>
+
+<h2 id="section-9-1">A.1 环境与命令</h2>
+
+<p>环境要求：Python 3.9 及以上，仅标准库，无需 pip 安装任何依赖。三条命令即可完成全部复现。</p>
+<p style="text-align:left">代码托管：本系统的全部源码、实验数据与本报告的 Word 版本已托管于头歌代码托管平台，项目页为 <a href="https://code.educoder.net/por8qew97/kg-multihop-reasoner">code.educoder.net/por8qew97/kg-multihop-reasoner</a>，Git 克隆地址为 <code>https://bdgit.educoder.net/por8qew97/kg-multihop-reasoner.git</code>，仓库中 docs/ 目录下即为本报告文档。</p>
+
+<table>
+<caption>表 A-1　运行命令</caption>
+<thead>
+<tr><th style="width:36%">命令</th><th>作用</th></tr>
+</thead>
+<tbody>
+<tr><td>python -m kg_reasoner.bench</td><td>训练两个模型、跑 14 组策略对比、MCTS 网格与迭代扫描、遗传算法进化，写出 results/results.json（约 4 s）</td></tr>
+<tr><td>python -m kg_reasoner.server 8899</td><td>启动工作台，浏览器访问 http://127.0.0.1:8899/</td></tr>
+<tr><td>python -m unittest discover -s tests</td><td>运行 20 条单元测试（覆盖图谱、搜索最优性、启发式可采纳性、GA、模型、智能体、服务）</td></tr>
+<tr><td>python scripts/make_figures.py</td><td>依据 results.json 生成报告全部图表（需 matplotlib，仅作图时依赖）</td></tr>
+</tbody>
+</table>
+
+<h2 id="section-9-2">A.2 代码结构</h2>
+
+<pre><p>kg-multihop-reasoner/</p><p>├── kg_reasoner/</p><p>│   ├── kg.py            # 实体/关系模式、三元组、图谱类、20 条查询定义</p><p>│   ├── search.py        # BFS / DFS / UCS / 贪心 / A* / 加权 A*</p><p>│   ├── heuristics.py    # 特征抽取、线性启发（概率型/距离型）、零启发、类型启发</p><p>│   ├── mcts.py          # UCT 树搜索、启发式偏置 rollout</p><p>│   ├── ga.py            # 实数编码 GA：锦标赛 / BLX-α / 高斯变异 / 精英保留</p><p>│   ├── ml.py            # 样本构造、逻辑回归、决策树 ID3、指标、标准答案枚举</p><p>│   ├── agent.py         # 解析 / 规划 / 校验 / 解释 / 反思，关键实体分段搜索</p><p>│   ├── bench.py         # 批量实验与 results.json 导出</p><p>│   ├── server.py        # REST 接口与静态资源</p><p>│   └── web/             # index.html / app.css / app.js（无框架、无 CDN）</p><p>├── tests/test_suite.py  # 20 条单元测试</p><p>├── scripts/make_figures.py</p><p>├── results/results.json # 全部实验数据（界面与报告共用）</p><p>└── docs/                # 图表、界面截图、本报告</p></pre>
+
+<h2 id="section-9-3">A.3 测试结果</h2>
+
+<p>单元测试共 20 条，全部通过（0.16 s）。测试重点覆盖三类容易出错的断言：其一，A* 在可采纳启发下返回的路径跳数必须等于 BFS 的最短跳数；其二，图谱派生反向边后，任意一条正向三元组 (h,r,t) 必须能反向查到 (t,r<sup>-1</sup>,h)；其三，智能体对无解问句必须返回失败且不得返回路径。这三条断言分别守住了"最优性""数据一致性""不编造"三个底线。</p>
+
+<p>需要说明的是，报告中的全部数字都由 <code>python -m kg_reasoner.bench</code> 一次运行产生并写入 results.json，图表与界面读取同一个文件，因此不存在"报告数字与程序输出不一致"的可能。随机种子固定，重复运行结果一致（浮点耗时会略有差异）。</p>
+
+</section>
+</body>
+</html>

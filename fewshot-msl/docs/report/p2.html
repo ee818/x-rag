@@ -1,0 +1,218 @@
+<h1 id="ch3">第三章　方法设计</h1>
+
+<h2 id="section-3-1">3.1 总体框架</h2>
+
+<p>本文的方案可以画成一条「两段式」的流水线：<b>训练阶段</b>让特征更「可迁移」，<b>推理阶段</b>让统计量更「贴合当前任务」。两段之间唯一的耦合是一个全局统计量（训练集特征的逐维均值与方差），它在训练时以指数滑动平均累积，在推理时作为收缩估计的先验。</p>
+
+<figure>
+<img src="../figures/fig_framework.png" alt="总体框架">
+<figcaption>图 3-1　总体框架：训练侧的分布对齐正则与推理侧的校准、原型更新</figcaption>
+</figure>
+
+<p>这样设计有两个考虑。第一，<b>推理侧改动必须廉价</b>：端侧场景不可能为每个新任务重新训练，所以校准与原型更新都只做几次数百万浮点运算级别的统计，不反传。第二，<b>训练侧改动必须温和</b>：分布对齐正则只是在交叉熵之外加了一项约束，不改变网络结构，也不引入新的超参数网络，因此可以和任何度量学习方法叠加。</p>
+
+<h2 id="section-3-2">3.2 轻量 ResNet12 主干</h2>
+
+<p>小样本文献里最常用的主干是 ResNet12：4 个 stage，每个 stage 含 3 个 3×3 卷积与一条残差连接，stage 之间做 2×2 平均池化。标准宽度是 64/160/320/640，参数量约 {{i:derived.params_full}}。本文在 CPU 上训练，标准宽度太贵，因此主实验使用<b>轻量版</b>：宽度 24/56/112/224，参数量 {{i:meta.backbone_lite_params}}，计算量约为标准版的八分之一。两者结构完全一致，只是通道数不同——5.7 节会给出两者的对照，用来说明「结论是否只在轻量骨干上成立」。</p>
+
+<p>输入 84×84×3，经 4 次池化后特征图为 5×5，全局平均池化得到 {{i:meta.feat_dim}} 维特征。选择平均池化而非最大池化，是因为原型的度量依赖特征的「平均位置」，平均池化给出的表示更平滑，均值统计也更稳定。</p>
+
+<table>
+<caption>表 3-1　轻量 ResNet12 的结构（括号内为输出通道×空间尺寸）</caption>
+<thead>
+<tr><th>阶段</th><th>组成</th><th>输出</th><th>参数量</th></tr>
+</thead>
+<tbody>
+<tr><td>stem</td><td>3×3 卷积 + BN + ReLU</td><td>24×84×84</td><td>696</td></tr>
+<tr><td>stage 1</td><td>3×3 卷积 ×3 + 残差</td><td>24×42×42</td><td>15.7k</td></tr>
+<tr><td>stage 2</td><td>3×3 卷积 ×3 + 残差（升维）</td><td>56×21×21</td><td>81.1k</td></tr>
+<tr><td>stage 3</td><td>3×3 卷积 ×3 + 残差（升维）</td><td>112×10×10</td><td>339.6k</td></tr>
+<tr><td>stage 4</td><td>3×3 卷积 ×3 + 残差（升维）</td><td>224×5×5</td><td>1.36M</td></tr>
+<tr><td>pool</td><td>全局平均池化</td><td>224</td><td>0</td></tr>
+</tbody>
+</table>
+
+<p>训练时的数据增强只做两件事：随机水平翻转与零填充后的随机裁剪（padding 8，裁回 84）。没有用颜色抖动，因为颜色抖动会改变特征的一阶统计量，与本文要研究的「统计量校准」相互干扰——这一点在早期实验中确认过，加了颜色抖动后校准的增益变得不稳定。</p>
+
+<h2 id="section-3-3">3.3 特征均值-方差校准（FMVC）</h2>
+
+<p>校准单元只做一件事：把查询集特征的整体位置与尺度，搬到支持集特征（经全局先验收缩后）的位置与尺度上。逐维操作，不改变样本间的相对关系，因此不会破坏已经学到的判别结构。</p>
+
+<pre>
+def calibrate(zs, zq, mu_g, var_g, n0=5.0, mode="mv"):
+    """支持集统计量与全局统计量按 n0 收缩，再把查询集搬过去。"""
+    n_s = zs.shape[0]
+    mu_s, var_s = zs.mean(0), zs.var(0, unbiased=False)
+    kappa = n0 / (n0 + n_s)              # 支持集越小，越信全局先验
+    mu_c  = (1 - kappa) * mu_s  + kappa * mu_g
+    var_c = (1 - kappa) * var_s + kappa * var_g
+    mu_q, var_q = zq.mean(0), zq.var(0, unbiased=False)
+    z = (zq - mu_q) / (var_q + EPS).sqrt()     # 先摘掉查询集自己的偏移
+    if mode == "mean":                          # 只校均值：保留原尺度
+        return z * (var_q + EPS).sqrt() + mu_c
+    return z * (var_c + EPS).sqrt() + mu_c      # 均值 + 方差
+</pre>
+
+<p>为什么先「摘掉」查询集的统计量再搬？因为查询集的偏移是<b>要修掉的东西</b>，不是要保留的信息。如果直接做 <i>Z<sub>q</sub></i>−μ<sub><i>q</i></sub>+μ<sub><i>s</i></sub>，只修了均值；方差仍是查询集自己的。上面这段代码把两步合成一个仿射变换，<code>mode</code> 参数控制是否连尺度一起搬，正好对应消融实验里的两个变体。</p>
+
+<h2 id="section-3-4">3.4 分布对齐正则</h2>
+
+<p>校准只能修「推理时」的偏移，修不了「特征本身偏向基类」这件事。要动后者，需要在训练目标里加约束。本文的做法是把每个 episode 的特征分布往训练集的全局分布上拉，即一阶、二阶矩匹配：</p>
+
+<p class="center"><i>L</i><sub>DA</sub> = (1/<i>D</i>) Σ<sub><i>j</i></sub> (μ<sub><i>j</i></sub> − μ<sub><i>g,j</i></sub>)²/σ²<sub><i>g,j</i></sub> + (1/<i>D</i>) Σ<sub><i>j</i></sub> ((σ²<sub><i>j</i></sub> − σ²<sub><i>g,j</i></sub>)/σ²<sub><i>g,j</i></sub>)²</p>
+
+<p>按全局方差归一化是关键：否则损失的量级会随特征尺度漂移，学习率得跟着重调。总损失为 <i>L</i> = <i>L</i><sub>CE</sub> + λ<i>L</i><sub>DA</sub>，本文取 λ = 0.1。</p>
+
+<p>这一项的作用可以这样理解：交叉熵只要求「同类靠得近、异类分得开」，对整体分布的位置与尺度不敏感；加上矩匹配后，网络被迫让<b>每个 episode 的分布</b>都落在同一个「统计量坐标系」里。这样测试时用支持集的统计量去校准查询集，才有意义——否则每换一批新类，坐标系就换一次，先验也就失效了。</p>
+
+<h2 id="section-3-5">3.5 原型自适应更新（APR）</h2>
+
+<p>原型更新的出发点是：查询集本身携带信息，只是没有标签。用当前原型的软分配当「伪标签」，把高置信的查询样本按权重并入原型，再重新分配——这是一个 EM 式的循环。</p>
+
+<pre>
+def refine_protos(zs, ys, zq, protos0, iters=2, beta=0.6, scale=10.0, thresh=0.0):
+    p = protos0
+    for _ in range(iters):
+        prob = F.softmax(proto_logits(zq, p, scale), dim=1)
+        conf, _ = prob.max(1)
+        w = prob * (conf >= thresh).float().unsqueeze(1)   # 低置信样本直接排除
+        num = w.t() @ zq                                   # 按权重求和
+        den = w.sum(0).unsqueeze(1).clamp_min(EPS)
+        new = num / den
+        p = beta * new + (1 - beta) * p                    # 动量，防止被一轮估计带跑
+    return p
+</pre>
+
+<p>两个超参数各有分工：<code>thresh</code> 控制「信谁」，<code>beta</code> 控制「信多少」。实验中把 <code>thresh</code> 设为 0（即全部样本参与，但按概率加权），因为 5-way 的 softmax 概率本身就比较平滑，硬阈值反而让小样本类的权重被清零。</p>
+
+<h2 id="section-3-6">3.6 训练流程</h2>
+
+<p>训练是标准的 episodic 训练：每个 episode 采 5 个类，每类 5 个支持样本、{{i:meta.q_query}} 个查询样本，前向一次算完 75 张图，然后按原型损失反传。全局统计量用指数滑动平均（系数 0.95）跟踪，不参与反传。</p>
+
+<pre>
+for epoch in range(epochs):
+    for step in range(episodes_per_epoch):
+        s, sy, q, qy = sampler.sample()          # 5-way 5-shot 10-query
+        zs, zq = model(s), model(q)              # 一次前向 75 张
+        mu_g  = 0.95 * mu_g  + 0.05 * cat([zs, zq]).mean(0)   # 不反传
+        var_g = 0.95 * var_g + 0.05 * cat([zs, zq]).var(0)
+        p = prototypes(zs, sy, n_way)
+        loss = CE(proto_logits(zq, p), qy)
+        if align > 0:
+            loss = loss + align * stat_loss(cat([zs, zq]), mu_g, var_g)
+        opt.zero_grad(); loss.backward(); clip_grad_norm_(5.0)
+        cosine_lr(opt, base_lr, step, total); opt.step()
+</pre>
+
+<p>评测时按 3.3、3.5 两节的顺序组合：先编码，再校准查询集特征，再用（可选）自适应更新后的原型分类。整个推理过程没有梯度，只有均值、方差与矩阵乘法。</p>
+
+<h2 id="section-3-7">3.7 端侧部署方案</h2>
+
+<p>端侧的关键约束不是精度，而是「精度 / 体积 / 延迟」三者的折中。本文的做法分两步。第一步把特征提取器导出为 ONNX（opset 17，动态 batch）。这里踩过一个坑：PyTorch 2.9 以后 <code>torch.onnx.export</code> 默认走 dynamo 导出，权重会写成外部 <code>.data</code> 文件，于是 <code>.onnx</code> 本体只有几十 KB；量化脚本读进去的是一个没有权重的空壳，结果算出「压缩比 0.03、速度慢 14 倍」。显式指定 <code>dynamo=False</code> 之后就是单文件 6.84 MB，正常了。</p>
+
+<p>第二步做 int8 量化。这里有两种做法，本文<b>两种都实现并实测</b>（结果见 5.10 节）：</p>
+
+<ul>
+<li><b>动态量化</b>：只把权重量化成 int8，激活在运行时按 batch 动态量化。优点是<b>不需要任何校准数据</b>，一行代码；缺点是对卷积层不友好——它没有 QLinearConv 的快速路径，会把卷积拆成「反量化 + 浮点卷积」。</li>
+<li><b>静态量化</b>：用一批校准图统计每层激活的动态范围，把权重与激活都量化，卷积走 QLinearConv。优点是真能提速；缺点是需要校准数据，且校准集的质量会影响精度。</li>
+</ul>
+
+<p>小样本场景看起来更该选动态量化——本来就没有数据。但这恰好是本文要讨论的矛盾：<b>想省延迟就得有数据，而这类场景的痛点正是没数据</b>。折中办法是拿<b>基类</b>数据做校准：量化校准关心的是激活的动态范围，这个量与类别无关，所以基类样本完全够用。本文用 64 张图做校准，只用于确定量化区间，不参与训练也不参与选型。</p>
+
+<p>量化后的模型只负责「图 → 特征」，原型分类、校准、原型更新都在 CPU 上用几十行 numpy/torch 完成。这样切分的好处是：换新类时只需换支持集特征，模型文件一个字都不用改。</p>
+
+<h1 id="ch4">第四章　系统实现</h1>
+
+<h2 id="section-4-1">4.1 代码结构</h2>
+
+<pre>
+fewshot-msl/
+├── fsl/
+│   ├── data.py       # parquet → npy、episode 采样、数据增强
+│   ├── models.py     # ResNet12 / 轻量版 / Conv4
+│   ├── methods.py    # 原型、FMVC、APR、分布对齐正则
+│   ├── train.py      # episodic 训练 + FOMAML
+│   ├── eval.py       # episode 评测、置信区间、特征漂移度量
+│   ├── bench.py      # 全部实验的编排与结果落盘
+│   └── quant.py      # ONNX 导出、int8 量化、延迟测量
+├── scripts/          # 数据下载、图表、报告/PPT 生成、渲染校验
+├── tests/            # 单元测试
+├── docs/report/      # 报告正文源文件（HTML，编译成 docx）
+└── results/          # results.json、checkpoint、图表
+</pre>
+
+<p>设计上有一条硬规则：<b>所有数字只有一个来源</b>。实验脚本把结果写进 <code>results/results.json</code>，图表、报告、幻灯片、讲稿都从这份文件取数（通过占位符（形如 <code>kind:path</code>）与派生量脚本），任何一处手写的数字都会被编译前的检查拦下来。这条规则来自上一次作业的教训——手工同步三份文件里的数字，几乎必然出错。</p>
+
+<h2 id="section-4-2">4.2 关键实现</h2>
+
+<p><b>（1）可复现的 episode 采样。</b>episode 的随机性必须可控，否则同一配置跑两次会得到不同的数。做法是每个 split 维护一个独立的 <code>RandomState</code>，先抽类、再在类内无放回抽样本，种子由「训练种子 × 97 + 1」确定。</p>
+
+<pre>
+def sample(self):
+    cls = self.rng.choice(self.n_class, self.n_way, replace=False)
+    for i, c in enumerate(cls):
+        pool = self.class_idx[c]                       # 该类全部样本下标
+        pick = self.rng.choice(pool, k + q, replace=False)
+        sx.append(x[pick[:k]]); qx.append(x[pick[k:]])
+    return to_tensor(sx), labels, to_tensor(qx), labels
+</pre>
+
+<p><b>（2）残差块与通道对齐。</b>stage 之间要升维，残差支路必须用 1×1 卷积把通道数对齐，否则相加会报错；这是实现 ResNet 时最常见的坑。</p>
+
+<pre>
+class Block(nn.Module):
+    def __init__(self, in_c, out_c):
+        self.c1, self.c2, self.c3 = conv3x3(in_c, out_c), conv3x3(out_c, out_c), conv3x3(out_c, out_c)
+        self.short = conv3x3(in_c, out_c) if in_c != out_c else nn.Identity()
+    def forward(self, x):
+        y = relu(bn(self.c1(x))); y = relu(bn(self.c2(y))); y = bn(self.c3(y))
+        return relu(y + self.short(x))
+</pre>
+
+<p><b>（3）FOMAML 的元梯度。</b>内层更新在「参数列表」上做，外层把查询损失对更新后的参数求导，直接赋给原参数的 <code>.grad</code>。这样就不需要 <code>create_graph=True</code> 的二阶图，内存占用与普通训练相当。</p>
+
+<pre>
+fast = [p.clone() for p in net.parameters()]
+for _ in range(inner_steps):                 # 内层：支持集上的几步 SGD
+    g = autograd.grad(CE(net(s, fast), sy), fast)
+    fast = [w - inner_lr * gi for w, gi in zip(fast, g)]
+g = autograd.grad(CE(net(q, fast), qy), fast)   # 外层：一阶近似
+for p, gi in zip(net.parameters(), g):
+    p.grad = gi.clone()
+opt.step()
+</pre>
+
+<p><b>（4）校准的数值稳定。</b>逐维方差在小样本下可能接近 0（某些特征维度在 25 个样本上几乎不变），除零会直接产生 NaN。所有除法都加了 1e-6 的下限，并在单元测试里专门造了一组「常数维度」的特征来验证不产生 NaN。</p>
+
+<h2 id="section-4-3">4.3 正确性检验</h2>
+
+<p>在相信任何精度数字之前，先确认实现没写错。本文用 {{i:derived.n_tests}} 条单元测试覆盖了最容易出错的几处：</p>
+
+<table>
+<caption>表 4-1　单元测试覆盖的关键性质（共 {{i:derived.n_tests}} 条）</caption>
+<thead>
+<tr><th>被测对象</th><th>检验的性质</th><th>为什么重要</th></tr>
+</thead>
+<tbody>
+<tr><td>EpisodeData</td><td>同种子两次采样逐位一致；5 类各 5 张、查询各 10 张；不同 split 图像不重合</td><td>否则实验不可复现，A/B 差异可能只是采样噪声</td></tr>
+<tr><td>ResNet12 / Conv4</td><td>输出维度正确；未知主干名报错；特征全部有限</td><td>升维处漏写 1×1 卷积会直接报错；NaN 会静默污染结果</td></tr>
+<tr><td>calibrate</td><td>mode=none 时是恒等映射；校准后均值/方差确实等于目标；κ 加权落在两者之间</td><td>收缩系数写反会让精度无声劣化</td></tr>
+<tr><td>refine_protos</td><td>iters=0 时输出等于输入；β=1 且分配为硬标签时原型等于该类均值</td><td>保证消融的「0 轮」确实是基线</td></tr>
+<tr><td>stat_loss</td><td>分布与全局一致时为 0；整体缩放不改变损失；梯度能回传</td><td>正则项若恒正，会系统性拉偏训练</td></tr>
+<tr><td>FOMAML</td><td>内层 5 步确实降低支持集损失；内层 0 步时元梯度等于普通梯度</td><td>验证内外层梯度没有错位</td></tr>
+</tbody>
+</table>
+
+<h2 id="section-4-4">4.4 复现步骤</h2>
+
+<pre>
+python scripts/fetch_data.py           # 下载 mini-ImageNet 并转 npy
+python -m fsl.bench                    # 全部实验 → results/results.json
+python scripts/derive.py               # 派生量（差值、极值、比值）
+python scripts/make_figures.py          # 全部图表
+python scripts/build_report.py          # Word 报告（目录页码自动收敛）
+python scripts/make_ppt.py              # 答辩 PPT
+python scripts/make_script.py           # 逐页讲稿
+</pre>
+
+<p>整套流程在一台只有 CPU 的笔记本上跑完（详见 5.1.3 节的预算说明），不需要 GPU，也不需要下载预训练权重。</p>

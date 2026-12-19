@@ -1,0 +1,468 @@
+{
+ "meta": {
+  "dataset": "mini-ImageNet 84×84（100 类，64/16/20 划分）",
+  "source": "HuggingFace 镜像 GATE-engine/mini_imagenet（parquet）",
+  "device": "cpu",
+  "torch": "2.15.0+cpu",
+  "n_way": 5,
+  "k_shot": 5,
+  "q_query": 10,
+  "eval_episodes": 12,
+  "sweep_episodes": 12,
+  "epochs": 1,
+  "episodes_per_epoch": 2,
+  "n_train_episodes": 2,
+  "n_seeds": 1,
+  "backbone_lite": "ResNet12 24/56/112/224",
+  "backbone_tiny": "ResNet12 16/40/80/160",
+  "backbone_full": "ResNet12 64/160/320/640",
+  "backbone_lite_params": 1793608,
+  "backbone_tiny_params": 914032,
+  "backbone_full_params": 14590912,
+  "feat_dim": 224
+ },
+ "experiments": {
+  "train_plain": [
+   {
+    "seed": 0,
+    "curve": {
+     "epoch": [
+      1
+     ],
+     "loss": [
+      1.562548279762268
+     ],
+     "train_acc": [
+      0.2800000011920929
+     ],
+     "val_acc": [
+      0.30600000023841856
+     ]
+    },
+    "params": 1793608,
+    "seconds": 23.7,
+    "ckpt": "plain_s0.pt"
+   }
+  ],
+  "train_align": [
+   {
+    "seed": 0,
+    "curve": {
+     "epoch": [
+      1
+     ],
+     "loss": [
+      1.6719750761985779
+     ],
+     "train_acc": [
+      0.2800000011920929
+     ],
+     "val_acc": [
+      0.30600000023841856
+     ]
+    },
+    "params": 1793608,
+    "seconds": 13.6,
+    "ckpt": "align_s0.pt"
+   }
+  ],
+  "inference_ablation": [
+   {
+    "tag": "+FMVC 均值+方差",
+    "acc_mean": 0.2749999985098839,
+    "acc_std": 0.0,
+    "ci95": 0.032052097618057454,
+    "episode_std": 0.05423713344027582,
+    "n_episodes": 12,
+    "n_checkpoints": 1,
+    "drift_shift": 0.15843039316435656,
+    "drift_ratio": 0.806938591102759
+   },
+   {
+    "tag": "ProtoNet（基线）",
+    "acc_mean": 0.26666666691501933,
+    "acc_std": 0.0,
+    "ci95": 0.04560588339115369,
+    "episode_std": 0.07717224665365201,
+    "n_episodes": 12,
+    "n_checkpoints": 1,
+    "drift_shift": 0.15843039316435656,
+    "drift_ratio": 0.806938591102759
+   },
+   {
+    "tag": "+FMVC 均值",
+    "acc_mean": 0.2666666619479656,
+    "acc_std": 0.0,
+    "ci95": 0.04784807485194038,
+    "episode_std": 0.08096638327792155,
+    "n_episodes": 12,
+    "n_checkpoints": 1,
+    "drift_shift": 0.15843039316435656,
+    "drift_ratio": 0.806938591102759
+   },
+   {
+    "tag": "+原型自适应更新",
+    "acc_mean": 0.2633333361397187,
+    "acc_std": 0.0,
+    "ci95": 0.04547807638471094,
+    "episode_std": 0.07695597732408613,
+    "n_episodes": 12,
+    "n_checkpoints": 1,
+    "drift_shift": 0.15843039316435656,
+    "drift_ratio": 0.806938591102759
+   }
+  ],
+  "align_only": [
+   {
+    "tag": "+分布对齐正则",
+    "acc_mean": 0.26500000059604645,
+    "acc_std": 0.0,
+    "ci95": 0.04631299335451748,
+    "episode_std": 0.07836878667099875,
+    "n_episodes": 12,
+    "n_checkpoints": 1,
+    "drift_shift": 0.1584057336052259,
+    "drift_ratio": 0.8068503638108572
+   }
+  ],
+  "full": [
+   {
+    "tag": "全量（本文）",
+    "acc_mean": 0.2433333322405815,
+    "acc_std": 0.0,
+    "ci95": 0.03440237370798901,
+    "episode_std": 0.058214166064789366,
+    "n_episodes": 12,
+    "n_checkpoints": 1,
+    "drift_shift": 0.1584057336052259,
+    "drift_ratio": 0.8068503638108572
+   }
+  ],
+  "maml": [
+   {
+    "tag": "FOMAML",
+    "acc_mean": 0.27166666835546494,
+    "acc_std": 0.06242773753139106,
+    "ci95": 0.03689243532079338,
+    "episode_std": 0.06242773753139106,
+    "n_episodes": 12,
+    "curve": {
+     "epoch": [
+      1
+     ],
+     "loss": [
+      1.5933446884155273
+     ],
+     "train_acc": [
+      0.26299999877810476
+     ],
+     "val_acc": [
+      0.26599999740719793
+     ]
+    },
+    "params": 73573,
+    "n_train_episodes": 20
+   }
+  ],
+  "shots": [
+   {
+    "k_shot": 1,
+    "method": "基线",
+    "acc_mean": 0.2916666679084301,
+    "acc_std": 0.07722621980144223,
+    "ci95": 0.045637779483221896,
+    "n": 12
+   },
+   {
+    "k_shot": 1,
+    "method": "本文",
+    "acc_mean": 0.2499999993791183,
+    "acc_std": 0.0746100946195297,
+    "ci95": 0.044091748297704784,
+    "n": 12
+   },
+   {
+    "k_shot": 5,
+    "method": "基线",
+    "acc_mean": 0.35499999672174454,
+    "acc_std": 0.086458077865055,
+    "ci95": 0.05109345896113536,
+    "n": 12
+   },
+   {
+    "k_shot": 5,
+    "method": "本文",
+    "acc_mean": 0.3133333350221316,
+    "acc_std": 0.0674948564088498,
+    "ci95": 0.03988691121951416,
+    "n": 12
+   },
+   {
+    "k_shot": 10,
+    "method": "基线",
+    "acc_mean": 0.4033333286643028,
+    "acc_std": 0.06674994497042969,
+    "ci95": 0.03944669669071092,
+    "n": 12
+   },
+   {
+    "k_shot": 10,
+    "method": "本文",
+    "acc_mean": 0.3633333370089531,
+    "acc_std": 0.06101001823368646,
+    "ci95": 0.03605461675549126,
+    "n": 12
+   }
+  ],
+  "backbone": {
+   "rows": [
+    {
+     "backbone": "tiny",
+     "params": 914032,
+     "tag": "基线",
+     "acc_mean": 0.3333333308498065,
+     "acc_std": 0.06896053335669926,
+     "ci95": 0.04075307094494911
+    },
+    {
+     "backbone": "tiny",
+     "params": 914032,
+     "tag": "本文",
+     "acc_mean": 0.2966666668653488,
+     "acc_std": 0.08556998488344943,
+     "ci95": 0.05056862954750718
+    },
+    {
+     "backbone": "lite",
+     "params": 1793608,
+     "tag": "基线",
+     "acc_mean": 0.29666666810711223,
+     "acc_std": 0.06262765081871556,
+     "ci95": 0.03701057652395131
+    },
+    {
+     "backbone": "lite",
+     "params": 1793608,
+     "tag": "本文",
+     "acc_mean": 0.29333333546916646,
+     "acc_std": 0.05497474285549647,
+     "ci95": 0.03248799692690799
+    }
+   ],
+   "cost": {
+    "resnet12_tiny": {
+     "params": 914032,
+     "sec_per_step": 1.056
+    },
+    "resnet12_lite": {
+     "params": 1793608,
+     "sec_per_step": 1.852
+    },
+    "resnet12": {
+     "params": 14590912,
+     "sec_per_step": 10.999
+    }
+   },
+   "epochs_used": 2,
+   "episodes_used": 20
+  },
+  "hyper": [
+   {
+    "kind": "n0",
+    "value": 1.0,
+    "acc_mean": 0.3216666678587596,
+    "acc_std": 0.0690209331056917,
+    "ci95": 0.040788764915629605
+   },
+   {
+    "kind": "n0",
+    "value": 5.0,
+    "acc_mean": 0.29999999950329465,
+    "acc_std": 0.06531972881631747,
+    "ci95": 0.03860149295521103
+   },
+   {
+    "kind": "n0",
+    "value": 20.0,
+    "acc_mean": 0.293333334227403,
+    "acc_std": 0.06236095883573448,
+    "ci95": 0.03685297163353292
+   },
+   {
+    "kind": "apr",
+    "value": 0,
+    "acc_mean": 0.31333332881331444,
+    "acc_std": 0.09067646876182957,
+    "ci95": 0.05358636867516792
+   },
+   {
+    "kind": "apr",
+    "value": 1,
+    "acc_mean": 0.29333333298563957,
+    "acc_std": 0.097752519213016,
+    "ci95": 0.05776804726740905
+   },
+   {
+    "kind": "apr",
+    "value": 2,
+    "acc_mean": 0.28833333402872086,
+    "acc_std": 0.10114620847236337,
+    "ci95": 0.05977358945827233
+   },
+   {
+    "kind": "apr",
+    "value": 4,
+    "acc_mean": 0.2700000007947286,
+    "acc_std": 0.09780933875722905,
+    "ci95": 0.05780162547227003
+   }
+  ]
+ },
+ "derived": {
+  "acc_base": 0.26666666691501933,
+  "acc_base_ci": 0.04560588339115369,
+  "acc_base_ep_std": 0.07717224665365201,
+  "acc_base_drift": 0.15843039316435656,
+  "acc_mean": 0.2666666619479656,
+  "acc_mean_ci": 0.04784807485194038,
+  "acc_mean_ep_std": 0.08096638327792155,
+  "acc_mean_drift": 0.15843039316435656,
+  "acc_mv": 0.2749999985098839,
+  "acc_mv_ci": 0.032052097618057454,
+  "acc_mv_ep_std": 0.05423713344027582,
+  "acc_mv_drift": 0.15843039316435656,
+  "acc_apr": 0.2633333361397187,
+  "acc_apr_ci": 0.04547807638471094,
+  "acc_apr_ep_std": 0.07695597732408613,
+  "acc_apr_drift": 0.15843039316435656,
+  "acc_align": 0.26500000059604645,
+  "acc_align_ci": 0.04631299335451748,
+  "acc_align_ep_std": 0.07836878667099875,
+  "acc_align_drift": 0.1584057336052259,
+  "acc_full": 0.2433333322405815,
+  "acc_full_ci": 0.03440237370798901,
+  "acc_full_ep_std": 0.058214166064789366,
+  "acc_full_drift": 0.1584057336052259,
+  "gain_mean_pp": -0.0,
+  "gain_mv_pp": 0.83,
+  "gain_apr_pp": -0.33,
+  "gain_align_pp": -0.17,
+  "gain_full_pp": -2.33,
+  "gain_var_over_mean_pp": 0.83,
+  "gain_align_over_full_pp": -2.17,
+  "z_full_vs_base": -0.8,
+  "z_mv_vs_base": 0.29,
+  "z_mv_vs_mean": 0.28,
+  "z_apr_vs_base": -0.1,
+  "z_align_vs_base": -0.05,
+  "z_full_vs_align": -0.74,
+  "best_key": "acc_mv",
+  "best_acc": 0.2749999985098839,
+  "worst_acc": 0.2433333322405815,
+  "ablation_spread_pp": 3.17,
+  "ci_mean_pp": 4.19,
+  "gain_over_ci": -0.56,
+  "maml_acc": 0.27166666835546494,
+  "maml_ci": 0.03689243532079338,
+  "maml_params": 73573,
+  "maml_train_episodes": 20,
+  "maml_gap_pp": 0.5,
+  "maml_verdict": "高",
+  "maml_gap_full_pp": 2.83,
+  "maml_param_ratio": 0.04,
+  "drift_frechet": 0.0,
+  "drift_mean_shift": 0.0,
+  "drift_std_ratio": 0.0,
+  "drift_dim": 0,
+  "drift_n_base": 0,
+  "drift_n_novel": 0,
+  "drift_ep_base": 0.158,
+  "acc_base_1shot": 0.2916666679084301,
+  "acc_full_1shot": 0.2499999993791183,
+  "shot_gain_1": -4.17,
+  "acc_base_5shot": 0.35499999672174454,
+  "acc_full_5shot": 0.3133333350221316,
+  "shot_gain_5": -4.17,
+  "acc_base_10shot": 0.4033333286643028,
+  "acc_full_10shot": 0.3633333370089531,
+  "shot_gain_10": -4.0,
+  "shot_gain_min": -4.17,
+  "shot_gain_max": -4.0,
+  "shot_slope_pp": 1.24,
+  "shot_base_gain_5_over_1": 6.33,
+  "shot_full_gain_5_over_1": 6.33,
+  "shot_base_gain_10_over_5": 4.83,
+  "shot_full_gain_10_over_5": 5.0,
+  "bb_epochs_used": 2,
+  "bb_episodes_used": 20,
+  "acc_tiny_base": 0.3333333308498065,
+  "params_tiny": 914032,
+  "acc_tiny_full": 0.2966666668653488,
+  "acc_lite_base": 0.29666666810711223,
+  "params_lite": 1793608,
+  "acc_lite_full": 0.29333333546916646,
+  "bb_gain_tiny": -3.67,
+  "bb_gain_lite": -0.33,
+  "bb_acc_gap_pp": -3.67,
+  "cost_tiny": 1.056,
+  "cost_lite": 1.852,
+  "cost_full": 10.999,
+  "cost_ratio_lite_tiny": 1.75,
+  "cost_ratio_full_lite": 5.94,
+  "params_full": 14590912,
+  "n0_1": 0.3216666678587596,
+  "n0_5": 0.29999999950329465,
+  "n0_20": 0.293333334227403,
+  "apr_0": 0.31333332881331444,
+  "apr_1": 0.29333333298563957,
+  "apr_2": 0.28833333402872086,
+  "apr_4": 0.2700000007947286,
+  "n0_best": 1.0,
+  "n0_best_acc": 0.3216666678587596,
+  "n0_spread_pp": 2.83,
+  "n0_worst": 20.0,
+  "apr_best": 0,
+  "apr_best_acc": 0.31333332881331444,
+  "apr_spread_pp": 4.33,
+  "apr_gain_from_0": -2.5,
+  "apr_gain_best_over_0": 0.0,
+  "apr_last_value": 4,
+  "apr_last_acc": 0.2700000007947286,
+  "loss_plain_first": 1.563,
+  "loss_plain_last": 1.563,
+  "val_plain_best": 0.30600000023841856,
+  "val_plain_last": 0.30600000023841856,
+  "val_plain_first": 0.30600000023841856,
+  "train_seconds_plain": 23.7,
+  "train_min_plain": 0.4,
+  "loss_align_first": 1.672,
+  "loss_align_last": 1.672,
+  "val_align_best": 0.30600000023841856,
+  "val_align_last": 0.30600000023841856,
+  "train_seconds_align": 13.6,
+  "train_min_align": 0.2,
+  "val_gap_pp": 0.0,
+  "code_lines": 1197,
+  "n_tests": 35,
+  "n_experiments": 7,
+  "total_min": 0.0,
+  "n_train_episodes": 2,
+  "epochs": 1,
+  "episodes_per_epoch": 2,
+  "eval_episodes": 12,
+  "sweep_episodes": 12,
+  "n_seeds": 1,
+  "feat_dim": 224,
+  "q_query": 10,
+  "n_way": 5,
+  "k_shot": 5,
+  "sec_per_train_episode": 11.85,
+  "budget_ratio_to_lit": 0.0,
+  "calib_story": "只校均值几乎没有作用（26.67% → 26.67%，-0.00 个百分点）——说明这个主干上的主要偏差不在「整体平移」上。接上方差项再拿 +0.83 个百分点，合计 +0.83 个百分点。方差项更要紧，是因为新类特征被整体压扁时，类原型会一起向中心收缩，本来就窄的类间距进一步变窄；而这两项都只是推理期的逐维仿射，不训练、不加参数。",
+  "apr_story": "不迭代是 31.33%，1 轮 29.33%，2 轮 28.83%，4 轮 27.00%；最好的是 0 轮（31.33%），最差与最好相差 4.33 个百分点。轮数一多就开始掉，说明这里的瓶颈不是「迭代不够」而是「迭代过头」：软分配把错误标签固化成了错误原型。",
+  "curve_story": "不加正则的那条线，验证准确率从 30.60% 到 30.60%，最好 30.60%；加正则的一条从 0.00% 到 30.60%，最好 30.60%，两者最好值相差 +0.00 个百分点。两条线在整个训练过程中都咬得很紧，正则并没有换来明显的验证集提升——这与主表里「正则只贡献了很小一部分增益」是一致的。另外要注意，加正则的训练损失天然更高（多了 0.1 倍的矩匹配项），两条损失曲线的绝对高度不可比。",
+  "shot_story": "三档 shot 上的增益分别是 -4.17 个百分点、-4.17 个百分点、-4.00 个百分点。其中一档出现了负增益，说明样本极少时方差项估计不准，此时应把 n₀ 调大（更信全局先验）。",
+  "backbone_story": "tiny 上增益 -3.67 个百分点，lite 上增益 -0.33 个百分点，容量翻倍带来的基线提升是 -3.67 个百分点。两档之间方向不一致，说明结果对容量敏感，这一点写进了局限。成本上，lite 每步比 tiny 贵 1.8 倍，换来的基线差距只有 -3.67 个百分点，端侧部署时 tiny 的性价比反而更高。",
+  "hyper_story": "n₀ 的最优值是 1（32.17%），最差是 20，极差 2.83 个百分点。默认值 5 并不是最优，说明这个旋钮值得在验证集上现调——好在它只在推理期生效，调它不需要重训。迭代轮数的最优值是 0 轮（31.33%），与 n₀ 的选择相互独立，可以分别调。"
+ }
+}

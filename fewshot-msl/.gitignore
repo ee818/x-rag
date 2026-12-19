@@ -1,0 +1,21 @@
+# ---------------- 数据与权重（体积大，可由脚本重新生成） ----------------
+data/
+results/ckpt/
+results/edge/
+results/_render/
+results/_feats_*.pt
+results/_*.log
+
+# ---------------- 交付包里的二进制副本（与源码重复） ----------------
+docs/交付/*.zip
+
+# ---------------- Python ----------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# ---------------- 系统 ----------------
+.DS_Store
+Thumbs.db

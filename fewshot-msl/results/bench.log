@@ -1,0 +1,89 @@
+设备 cpu，torch 2.15.0+cpu，线程 16
+数据 {'train': {'n': 38400, 'classes': 64}, 'val': {'n': 9600, 'classes': 16}, 'test': {'n': 12000, 'classes': 20}}
+  [训练 plain seed=0] resnet12_lite  epochs=10 × 55 回合  align=0.00
+    ep  1/10  loss 1.472  train 0.374  val 0.318  (115s)
+    ep  2/10  loss 1.470  train 0.365  val 0.345  (231s)
+    ep  3/10  loss 1.441  train 0.389  val 0.332  (348s)
+    ep  4/10  loss 1.413  train 0.398  val 0.367  (464s)
+    ep  5/10  loss 1.443  train 0.402  val 0.378  (582s)
+    ep  6/10  loss 1.397  train 0.416  val 0.399  (701s)
+    ep  7/10  loss 1.353  train 0.439  val 0.397  (816s)
+    ep  8/10  loss 1.328  train 0.446  val 0.445  (930s)
+    ep  9/10  loss 1.280  train 0.471  val 0.431  (1044s)
+    ep 10/10  loss 1.293  train 0.461  val 0.420  (1163s)
+  [训练 align seed=0] resnet12_lite  epochs=10 × 55 回合  align=0.10
+    ep  1/10  loss 1.522  train 0.377  val 0.360  (127s)
+    ep  2/10  loss 1.485  train 0.378  val 0.326  (246s)
+    ep  3/10  loss 1.477  train 0.376  val 0.324  (367s)
+    ep  4/10  loss 1.432  train 0.399  val 0.378  (500s)
+    ep  5/10  loss 1.426  train 0.417  val 0.376  (635s)
+    ep  6/10  loss 1.374  train 0.427  val 0.403  (762s)
+    ep  7/10  loss 1.363  train 0.432  val 0.393  (884s)
+    ep  8/10  loss 1.330  train 0.449  val 0.430  (1005s)
+    ep  9/10  loss 1.291  train 0.469  val 0.424  (1130s)
+    ep 10/10  loss 1.302  train 0.459  val 0.412  (1254s)
+  [E1–E4] 推理侧消融（同一 checkpoint，特征只算一遍）
+    ProtoNet（基线）             41.82% ± 9.47  (CI ±1.32, 均值偏移 0.188)
+    +FMVC 均值                 41.90% ± 9.94  (CI ±1.38, 均值偏移 0.188)
+    +FMVC 均值+方差              41.99% ± 9.87  (CI ±1.37, 均值偏移 0.188)
+    +原型自适应更新                 41.90% ± 9.84  (CI ±1.37, 均值偏移 0.188)
+  [E5–E6] 训练侧分布对齐正则 + 全量方案
+    +分布对齐正则                  40.94% ± 9.90  (CI ±1.37, 均值偏移 0.191)
+    全量（本文）                   41.36% ± 10.11  (CI ±1.40, 均值偏移 0.191)
+  [E7] FOMAML（Conv4 主干，同回合数预算）
+    ep  1/10  loss 1.589  train 0.268  val 0.269  (26s)
+    ep  2/10  loss 1.539  train 0.316  val 0.289  (52s)
+    ep  3/10  loss 1.612  train 0.290  val 0.287  (78s)
+    ep  4/10  loss 1.538  train 0.292  val 0.294  (103s)
+    ep  5/10  loss 1.557  train 0.291  val 0.250  (148s)
+    ep  6/10  loss 1.572  train 0.241  val 0.236  (202s)
+    ep  7/10  loss 1.570  train 0.261  val 0.251  (229s)
+    ep  8/10  loss 1.545  train 0.284  val 0.281  (254s)
+    ep  9/10  loss 1.549  train 0.301  val 0.286  (290s)
+    ep 10/10  loss 1.547  train 0.261  val 0.293  (344s)
+    FOMAML 24.02% ± 5.66
+  [E8] shot 扫描 1/5/10
+     1-shot 基线   32.03% ± 8.89
+     1-shot 本文   33.35% ± 10.23
+     5-shot 基线   41.21% ± 8.43
+     5-shot 本文   40.81% ± 8.38
+    10-shot 基线   44.45% ± 8.79
+    10-shot 本文   44.12% ± 8.76
+  [E10] 骨干规模：tiny 0.91M(16/40/80/160) vs lite 1.79M(24/56/112/224)
+    成本探针 resnet12_tiny    914032 参数  2.373 s/步
+    成本探针 resnet12_lite   1793608 参数  3.258 s/步
+    成本探针 resnet12       14590912 参数  11.419 s/步
+    ep  1/5  loss 1.603  train 0.348  val 0.369  (37s)
+    ep  2/5  loss 1.466  train 0.387  val 0.370  (75s)
+    ep  3/5  loss 1.459  train 0.396  val 0.346  (113s)
+    ep  4/5  loss 1.481  train 0.396  val 0.388  (150s)
+    ep  5/5  loss 1.436  train 0.393  val 0.360  (186s)
+    tiny  基线   35.81%
+    tiny  本文   34.44%
+    ep  1/5  loss 1.573  train 0.365  val 0.307  (63s)
+    ep  2/5  loss 1.456  train 0.393  val 0.362  (126s)
+    ep  3/5  loss 1.489  train 0.382  val 0.337  (191s)
+    ep  4/5  loss 1.483  train 0.380  val 0.364  (251s)
+    ep  5/5  loss 1.470  train 0.370  val 0.326  (308s)
+    lite  基线   31.73%
+    lite  本文   30.15%
+  [E12] 校准强度 n₀ 与自适应迭代轮数
+    n0=1.0   41.45%
+    n0=5.0   41.39%
+    n0=20.0  41.41%
+    APR 迭代 0  42.21%
+    APR 迭代 1  42.12%
+    APR 迭代 2  42.21%
+    APR 迭代 4  41.40%
+  [drift] 基类 vs 新类的特征分布
+    Fréchet 0.006，均值偏移 0.046，尺度比 1.047
+  [E11] 端侧量化（ONNX → 动态 int8）
+D:\workbuddy\2026-11-24-23-32-18\fewshot-msl\fsl\models.py:58: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  return (x, self.drop(x)) if return_map else self.drop(x)
+WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+WARNING:root:Please consider pre-processing before quantization. See https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+    fp32 23.03 ms / 6.84 MB
+    动态 int8 243.43 ms / 1.74 MB（加速 0.09×，精度 -0.03 pp）
+    静态 int8 14.41 ms / 1.74 MB（加速 1.60×，精度 +0.12 pp）
+写出 D:\workbuddy\2026-11-24-23-32-18\fewshot-msl\results\results.json（99.9 分钟）

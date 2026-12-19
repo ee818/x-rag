@@ -1,0 +1,9540 @@
+{
+ "meta": {
+  "title": "大模型推理路径搜索：基于 A*/MCTS 与遗传算法优化的知识图谱多跳推理智能体",
+  "generated_at": "2026-11-25 00:11:23",
+  "elapsed_s": 3.95,
+  "python": "3.x（仅标准库）",
+  "split_seed": 20261124
+ },
+ "kg": {
+  "entities": 85,
+  "types": {
+   "设备": 7,
+   "部件": 10,
+   "症状": 12,
+   "原因": 12,
+   "措施": 12,
+   "备件": 6,
+   "角色": 1,
+   "系统": 3,
+   "环境": 3,
+   "文档": 10,
+   "工单": 6,
+   "厂商": 3
+  },
+  "relations": {
+   "hasPart": 31,
+   "shows": 26,
+   "causedBy": 27,
+   "fixedBy": 14,
+   "needsPart": 7,
+   "executedBy": 12,
+   "handledIn": 4,
+   "occursIn": 7,
+   "monitoredBy": 4,
+   "deploys": 7,
+   "stores": 6,
+   "similarTo": 10,
+   "hasDoc": 13,
+   "hasTicket": 7,
+   "madeBy": 9,
+   "partOf": 31,
+   "symptomOf": 26,
+   "causes": 27,
+   "fixes": 14,
+   "usedBy": 7,
+   "executes": 12,
+   "contains": 4,
+   "hosts": 7,
+   "monitors": 4,
+   "deployedOn": 7,
+   "stocks": 6
+  },
+  "triples": 329,
+  "base_triples": 183,
+  "derived_triples": 146,
+  "avg_degree": 7.74
+ },
+ "queries": [
+  {
+   "qid": "Q01",
+   "text": "智能巡检终端出现设备高温，可能是什么原因？",
+   "head": "dev_terminal",
+   "head_name": "智能巡检终端",
+   "target_type": "原因",
+   "allow_last": [
+    "causedBy"
+   ],
+   "max_hops": 3,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "接口接触不良"
+    ],
+    [
+     "灰尘堆积"
+    ],
+    [
+     "高温环境"
+    ],
+    [
+     "散热不良"
+    ],
+    [
+     "电源模块老化"
+    ]
+   ],
+   "gold_names": [
+    "接口接触不良",
+    "灰尘堆积",
+    "高温环境",
+    "散热不良",
+    "电源模块老化"
+   ],
+   "optimal_hops": 2
+  },
+  {
+   "qid": "Q02",
+   "text": "智能巡检终端无法充电，应采取哪些处置措施？",
+   "head": "dev_terminal",
+   "head_name": "智能巡检终端",
+   "target_type": "措施",
+   "allow_last": [
+    "fixedBy"
+   ],
+   "max_hops": 4,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "加装机房空调"
+    ],
+    [
+     "清理风道"
+    ],
+    [
+     "重涂导热硅脂"
+    ],
+    [
+     "更换电源模块"
+    ],
+    [
+     "紧固接口"
+    ]
+   ],
+   "gold_names": [
+    "加装机房空调",
+    "清理风道",
+    "重涂导热硅脂",
+    "更换电源模块",
+    "紧固接口"
+   ],
+   "optimal_hops": 3
+  },
+  {
+   "qid": "Q03",
+   "text": "设备高温通常由什么原因引起？",
+   "head": "sym_hot",
+   "head_name": "设备高温",
+   "target_type": "原因",
+   "allow_last": [
+    "causedBy"
+   ],
+   "max_hops": 2,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "灰尘堆积"
+    ],
+    [
+     "高温环境"
+    ],
+    [
+     "散热不良"
+    ]
+   ],
+   "gold_names": [
+    "灰尘堆积",
+    "高温环境",
+    "散热不良"
+   ],
+   "optimal_hops": 1
+  },
+  {
+   "qid": "Q04",
+   "text": "电池鼓包需要准备哪些备件？",
+   "head": "sym_bulge",
+   "head_name": "电池鼓包",
+   "target_type": "备件",
+   "allow_last": [
+    "needsPart"
+   ],
+   "max_hops": 4,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "电池组备件"
+    ]
+   ],
+   "gold_names": [
+    "电池组备件"
+   ],
+   "optimal_hops": 3
+  },
+  {
+   "qid": "Q05",
+   "text": "边缘服务器出现过热告警，根因是什么？",
+   "head": "dev_edge",
+   "head_name": "边缘服务器",
+   "target_type": "原因",
+   "allow_last": [
+    "causedBy"
+   ],
+   "max_hops": 4,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "灰尘堆积"
+    ],
+    [
+     "高温环境"
+    ],
+    [
+     "散热不良"
+    ]
+   ],
+   "gold_names": [
+    "灰尘堆积",
+    "高温环境",
+    "散热不良"
+   ],
+   "optimal_hops": 2
+  },
+  {
+   "qid": "Q06",
+   "text": "风扇停转应该怎么处置？",
+   "head": "sym_fanstop",
+   "head_name": "风扇停转",
+   "target_type": "措施",
+   "allow_last": [
+    "fixedBy"
+   ],
+   "max_hops": 3,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "清理风道"
+    ],
+    [
+     "更换散热风扇"
+    ]
+   ],
+   "gold_names": [
+    "清理风道",
+    "更换散热风扇"
+   ],
+   "optimal_hops": 2
+  },
+  {
+   "qid": "Q07",
+   "text": "工业网关通信中断，可能的原因有哪些？",
+   "head": "dev_gateway",
+   "head_name": "工业网关",
+   "target_type": "原因",
+   "allow_last": [
+    "causedBy"
+   ],
+   "max_hops": 4,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "接口接触不良"
+    ],
+    [
+     "电磁干扰"
+    ],
+    [
+     "固件缺陷"
+    ],
+    [
+     "内存泄漏"
+    ],
+    [
+     "过充"
+    ],
+    [
+     "电源模块老化"
+    ],
+    [
+     "电压不稳"
+    ]
+   ],
+   "gold_names": [
+    "接口接触不良",
+    "电磁干扰",
+    "固件缺陷",
+    "内存泄漏",
+    "过充",
+    "电源模块老化",
+    "电压不稳"
+   ],
+   "optimal_hops": 3
+  },
+  {
+   "qid": "Q08",
+   "text": "数据丢失的处置措施由谁执行？",
+   "head": "sym_dataloss",
+   "head_name": "数据丢失",
+   "target_type": "角色",
+   "allow_last": [
+    "executedBy"
+   ],
+   "max_hops": 5,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "运维工程师"
+    ]
+   ],
+   "gold_names": [
+    "运维工程师"
+   ],
+   "optimal_hops": 3
+  },
+  {
+   "qid": "Q09",
+   "text": "智能电表电池鼓包，最终需要哪个备件？",
+   "head": "dev_meter",
+   "head_name": "智能电表",
+   "target_type": "备件",
+   "allow_last": [
+    "needsPart"
+   ],
+   "max_hops": 5,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "电池组备件"
+    ]
+   ],
+   "gold_names": [
+    "电池组备件"
+   ],
+   "optimal_hops": 4
+  },
+  {
+   "qid": "Q10",
+   "text": "设备高温的处置措施需要哪些备件？",
+   "head": "sym_hot",
+   "head_name": "设备高温",
+   "target_type": "备件",
+   "allow_last": [
+    "needsPart"
+   ],
+   "max_hops": 5,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "风扇组件"
+    ],
+    [
+     "导热硅脂"
+    ]
+   ],
+   "gold_names": [
+    "风扇组件",
+    "导热硅脂"
+   ],
+   "optimal_hops": 3
+  },
+  {
+   "qid": "Q11",
+   "text": "巡检机器人运行异响，根因和措施是什么？",
+   "head": "dev_robot",
+   "head_name": "巡检机器人",
+   "target_type": "措施",
+   "allow_last": [
+    "fixedBy"
+   ],
+   "max_hops": 4,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "清理风道"
+    ],
+    [
+     "更换散热风扇"
+    ]
+   ],
+   "gold_names": [
+    "清理风道",
+    "更换散热风扇"
+   ],
+   "optimal_hops": 3
+  },
+  {
+   "qid": "Q12",
+   "text": "频繁重启可能的原因是什么？",
+   "head": "sym_reboot",
+   "head_name": "频繁重启",
+   "target_type": "原因",
+   "allow_last": [
+    "causedBy"
+   ],
+   "max_hops": 2,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "固件缺陷"
+    ],
+    [
+     "内存泄漏"
+    ],
+    [
+     "电压不稳"
+    ]
+   ],
+   "gold_names": [
+    "固件缺陷",
+    "内存泄漏",
+    "电压不稳"
+   ],
+   "optimal_hops": 1
+  },
+  {
+   "qid": "Q13",
+   "text": "机房A 中的边缘服务器温度告警，应该由谁处理？",
+   "head": "env_room",
+   "head_name": "机房A",
+   "target_type": "角色",
+   "allow_last": [],
+   "max_hops": 5,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "运维工程师"
+    ]
+   ],
+   "gold_names": [
+    "运维工程师"
+   ],
+   "optimal_hops": 5
+  },
+  {
+   "qid": "Q14",
+   "text": "充电缓慢的根因有哪些？",
+   "head": "sym_slowcharge",
+   "head_name": "充电缓慢",
+   "target_type": "原因",
+   "allow_last": [
+    "causedBy"
+   ],
+   "max_hops": 2,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "接口接触不良"
+    ],
+    [
+     "电解液老化"
+    ]
+   ],
+   "gold_names": [
+    "接口接触不良",
+    "电解液老化"
+   ],
+   "optimal_hops": 1
+  },
+  {
+   "qid": "Q15",
+   "text": "屏幕闪烁应采取什么措施？",
+   "head": "sym_flicker",
+   "head_name": "屏幕闪烁",
+   "target_type": "措施",
+   "allow_last": [
+    "fixedBy"
+   ],
+   "max_hops": 3,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "加装稳压器"
+    ],
+    [
+     "紧固接口"
+    ]
+   ],
+   "gold_names": [
+    "加装稳压器",
+    "紧固接口"
+   ],
+   "optimal_hops": 2
+  },
+  {
+   "qid": "Q16",
+   "text": "无法开机的设备需要更换什么备件？",
+   "head": "sym_powerfail",
+   "head_name": "无法开机",
+   "target_type": "备件",
+   "allow_last": [
+    "needsPart"
+   ],
+   "max_hops": 5,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "电池组备件"
+    ],
+    [
+     "电源模块备件"
+    ]
+   ],
+   "gold_names": [
+    "电池组备件",
+    "电源模块备件"
+   ],
+   "optimal_hops": 3
+  },
+  {
+   "qid": "Q17",
+   "text": "生产车间的智能摄像头离线的处置路径是什么？",
+   "head": "dev_camera",
+   "head_name": "智能摄像头",
+   "target_type": "措施",
+   "allow_last": [
+    "fixedBy"
+   ],
+   "max_hops": 4,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "隔离干扰源"
+    ],
+    [
+     "紧固接口"
+    ],
+    [
+     "升级固件"
+    ]
+   ],
+   "gold_names": [
+    "隔离干扰源",
+    "紧固接口",
+    "升级固件"
+   ],
+   "optimal_hops": 3
+  },
+  {
+   "qid": "Q18",
+   "text": "风扇停转最终需要更换哪个备件？",
+   "head": "sym_fanstop",
+   "head_name": "风扇停转",
+   "target_type": "备件",
+   "allow_last": [
+    "needsPart"
+   ],
+   "max_hops": 5,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "风扇组件"
+    ]
+   ],
+   "gold_names": [
+    "风扇组件"
+   ],
+   "optimal_hops": 3
+  },
+  {
+   "qid": "Q19",
+   "text": "过充这种原因，一般用什么措施处置？",
+   "head": "cause_overcharge",
+   "head_name": "过充",
+   "target_type": "措施",
+   "allow_last": [
+    "fixedBy"
+   ],
+   "max_hops": 2,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "更换电池组"
+    ],
+    [
+     "升级固件"
+    ]
+   ],
+   "gold_names": [
+    "更换电池组",
+    "升级固件"
+   ],
+   "optimal_hops": 1
+  },
+  {
+   "qid": "Q20",
+   "text": "哪些处置措施会用到风扇组件这个备件？",
+   "head": "sp_fan",
+   "head_name": "风扇组件",
+   "target_type": "措施",
+   "allow_last": [
+    "usedBy"
+   ],
+   "max_hops": 4,
+   "pivot": null,
+   "pivot_name": null,
+   "gold": [
+    [
+     "清理风道"
+    ],
+    [
+     "更换散热风扇"
+    ]
+   ],
+   "gold_names": [
+    "清理风道",
+    "更换散热风扇"
+   ],
+   "optimal_hops": 1
+  }
+ ],
+ "split": {
+  "train": [
+   "Q14",
+   "Q12",
+   "Q09",
+   "Q17",
+   "Q19",
+   "Q20",
+   "Q11",
+   "Q18",
+   "Q04",
+   "Q10",
+   "Q07",
+   "Q16"
+  ],
+  "test": [
+   "Q13",
+   "Q03",
+   "Q08",
+   "Q15",
+   "Q05",
+   "Q02",
+   "Q01",
+   "Q06"
+  ]
+ },
+ "models": {
+  "metrics": {
+   "逻辑回归": {
+    "precision": 0.2365,
+    "recall": 1.0,
+    "f1": 0.3825,
+    "accuracy": 0.8346,
+    "confusion": {
+     "tp": 48,
+     "tn": 734,
+     "fp": 155,
+     "fn": 0
+    },
+    "auc": 0.9624,
+    "train_acc": 0.9083,
+    "auc_train": 0.9782,
+    "time_ms": 2318.9
+   },
+   "决策树 ID3": {
+    "precision": 0.8387,
+    "recall": 0.5417,
+    "f1": 0.6582,
+    "accuracy": 0.9712,
+    "confusion": {
+     "tp": 26,
+     "tn": 884,
+     "fp": 5,
+     "fn": 22
+    },
+    "auc": 0.9366,
+    "train_acc": 0.9809,
+    "auc_train": 0.9874,
+    "time_ms": 18.0
+   }
+  },
+  "dataset": {
+   "train_queries": 12,
+   "test_queries": 8,
+   "train_samples": 1570,
+   "test_samples": 937,
+   "train_pos": 62,
+   "test_pos": 48,
+   "train_pos_rate": 0.0395,
+   "test_pos_rate": 0.0512,
+   "features": [
+    "类型匹配",
+    "末跳关系匹配",
+    "类型先验",
+    "关系先验",
+    "节点度归一",
+    "已用跳数比"
+   ]
+  },
+  "lr_weights": [
+   1.1598,
+   2.1137,
+   1.4452,
+   3.6085,
+   0.9292,
+   -6.2099
+  ],
+  "lr_bias": 2.074,
+  "lr_loss": [
+   0.6931,
+   0.4933,
+   0.4259,
+   0.3857,
+   0.3577,
+   0.3368,
+   0.3207,
+   0.3079,
+   0.2975,
+   0.289,
+   0.2818,
+   0.2757,
+   0.2705,
+   0.2661,
+   0.2621,
+   0.2587,
+   0.2557,
+   0.253,
+   0.2506,
+   0.2484,
+   0.2465,
+   0.2447,
+   0.2431,
+   0.2417,
+   0.2404,
+   0.2392,
+   0.2381,
+   0.2371,
+   0.2361,
+   0.2353,
+   0.2345,
+   0.2338,
+   0.2331,
+   0.2325,
+   0.2319,
+   0.2314,
+   0.2309,
+   0.2304,
+   0.23,
+   0.2296,
+   0.2292,
+   0.2288
+  ],
+  "dt_importance": [
+   0.0,
+   0.0,
+   0.0153,
+   0.4859,
+   0.0109,
+   0.4879
+  ],
+  "dt_depth": 4,
+  "dt_rules": [
+   [
+    "关系先验≤0.05 AND 已用跳数比≤0.25 AND 节点度归一≤0.41",
+    0.091,
+    9
+   ],
+   [
+    "关系先验≤0.05 AND 已用跳数比≤0.25 AND 节点度归一>0.41 AND 节点度归一≤0.76",
+    0.261,
+    21
+   ],
+   [
+    "关系先验≤0.05 AND 已用跳数比≤0.25 AND 节点度归一>0.41 AND 节点度归一>0.76",
+    0.188,
+    14
+   ],
+   [
+    "关系先验≤0.05 AND 已用跳数比>0.25 AND 关系先验≤0.03",
+    0.001,
+    1135
+   ],
+   [
+    "关系先验≤0.05 AND 已用跳数比>0.25 AND 关系先验>0.03 AND 已用跳数比≤0.50",
+    0.192,
+    24
+   ],
+   [
+    "关系先验≤0.05 AND 已用跳数比>0.25 AND 关系先验>0.03 AND 已用跳数比>0.50",
+    0.008,
+    120
+   ],
+   [
+    "关系先验>0.05 AND 已用跳数比≤0.75 AND 已用跳数比≤0.50 AND 关系先验≤0.18",
+    0.885,
+    24
+   ],
+   [
+    "关系先验>0.05 AND 已用跳数比≤0.75 AND 已用跳数比≤0.50 AND 关系先验>0.18",
+    0.714,
+    12
+   ],
+   [
+    "关系先验>0.05 AND 已用跳数比≤0.75 AND 已用跳数比>0.50 AND 关系先验≤0.18",
+    0.157,
+    49
+   ],
+   [
+    "关系先验>0.05 AND 已用跳数比≤0.75 AND 已用跳数比>0.50 AND 关系先验>0.18",
+    0.65,
+    18
+   ]
+  ]
+ },
+ "ga": {
+  "weights": [
+   0.8828,
+   0.8704,
+   1.8877,
+   2.0103,
+   -2.35,
+   1.136
+  ],
+  "fitness": 39.6719,
+  "detail": {
+   "fitness": 39.6719,
+   "success_rate": 1.0,
+   "avg_expanded": 5.5,
+   "avg_hops": 2.42
+  },
+  "history": [
+   {
+    "gen": 0,
+    "best": 37.2649,
+    "mean": -0.9798,
+    "worst": -28.351,
+    "best_success": 1.0,
+    "best_expanded": 6.83,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0634,
+     0.5891,
+     1.8096,
+     1.0392,
+     -3.6558,
+     1.0637
+    ]
+   },
+   {
+    "gen": 1,
+    "best": 37.2774,
+    "mean": 17.8713,
+    "worst": -26.8862,
+    "best_success": 1.0,
+    "best_expanded": 6.83,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0634,
+     0.4395,
+     1.8096,
+     1.0392,
+     -3.6558,
+     1.0637
+    ]
+   },
+   {
+    "gen": 2,
+    "best": 38.3223,
+    "mean": 28.5835,
+    "worst": 9.6209,
+    "best_success": 1.0,
+    "best_expanded": 6.25,
+    "best_hops": 2.42,
+    "best_genome": [
+     0.9819,
+     0.4395,
+     1.8096,
+     1.0392,
+     -3.6654,
+     1.1973
+    ]
+   },
+   {
+    "gen": 3,
+    "best": 38.5115,
+    "mean": 35.8693,
+    "worst": 31.276,
+    "best_success": 1.0,
+    "best_expanded": 6.17,
+    "best_hops": 2.42,
+    "best_genome": [
+     0.9819,
+     0.4395,
+     1.8096,
+     1.0392,
+     -3.1941,
+     1.1973
+    ]
+   },
+   {
+    "gen": 4,
+    "best": 38.5115,
+    "mean": 37.6673,
+    "worst": 34.876,
+    "best_success": 1.0,
+    "best_expanded": 6.17,
+    "best_hops": 2.42,
+    "best_genome": [
+     0.9819,
+     0.4395,
+     1.8096,
+     1.0392,
+     -3.1941,
+     1.1973
+    ]
+   },
+   {
+    "gen": 5,
+    "best": 39.1299,
+    "mean": 38.2348,
+    "worst": 36.9048,
+    "best_success": 1.0,
+    "best_expanded": 5.83,
+    "best_hops": 2.42,
+    "best_genome": [
+     0.9851,
+     0.4765,
+     1.4567,
+     1.3607,
+     -2.9631,
+     1.1988
+    ]
+   },
+   {
+    "gen": 6,
+    "best": 39.1299,
+    "mean": 38.3339,
+    "worst": 37.6015,
+    "best_success": 1.0,
+    "best_expanded": 5.83,
+    "best_hops": 2.42,
+    "best_genome": [
+     0.9851,
+     0.4765,
+     1.4567,
+     1.3607,
+     -2.9631,
+     1.1988
+    ]
+   },
+   {
+    "gen": 7,
+    "best": 39.1299,
+    "mean": 38.1493,
+    "worst": 36.8748,
+    "best_success": 1.0,
+    "best_expanded": 5.83,
+    "best_hops": 2.42,
+    "best_genome": [
+     0.9851,
+     0.4765,
+     1.4567,
+     1.3607,
+     -2.9631,
+     1.1988
+    ]
+   },
+   {
+    "gen": 8,
+    "best": 39.1349,
+    "mean": 38.1991,
+    "worst": 35.947,
+    "best_success": 1.0,
+    "best_expanded": 5.83,
+    "best_hops": 2.42,
+    "best_genome": [
+     0.9851,
+     0.4765,
+     1.1373,
+     1.3607,
+     -3.2222,
+     1.1988
+    ]
+   },
+   {
+    "gen": 9,
+    "best": 39.185,
+    "mean": 38.2985,
+    "worst": 36.8117,
+    "best_success": 1.0,
+    "best_expanded": 5.75,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0389,
+     0.1476,
+     2.7099,
+     1.4688,
+     -2.9766,
+     1.2378
+    ]
+   },
+   {
+    "gen": 10,
+    "best": 39.2955,
+    "mean": 38.5723,
+    "worst": 37.3433,
+    "best_success": 1.0,
+    "best_expanded": 5.75,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0086,
+     0.2031,
+     1.729,
+     1.324,
+     -2.7574,
+     1.2312
+    ]
+   },
+   {
+    "gen": 11,
+    "best": 39.2968,
+    "mean": 38.7075,
+    "worst": 36.8927,
+    "best_success": 1.0,
+    "best_expanded": 5.75,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0842,
+     -0.1123,
+     1.729,
+     1.324,
+     -2.7574,
+     1.2312
+    ]
+   },
+   {
+    "gen": 12,
+    "best": 39.2968,
+    "mean": 38.8631,
+    "worst": 38.2059,
+    "best_success": 1.0,
+    "best_expanded": 5.75,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0842,
+     -0.1123,
+     1.729,
+     1.324,
+     -2.7574,
+     1.2312
+    ]
+   },
+   {
+    "gen": 13,
+    "best": 39.397,
+    "mean": 38.8594,
+    "worst": 37.6116,
+    "best_success": 1.0,
+    "best_expanded": 5.67,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0097,
+     0.4127,
+     2.1985,
+     1.2946,
+     -2.6349,
+     1.2857
+    ]
+   },
+   {
+    "gen": 14,
+    "best": 39.397,
+    "mean": 38.7219,
+    "worst": 35.8648,
+    "best_success": 1.0,
+    "best_expanded": 5.67,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0097,
+     0.4127,
+     2.1985,
+     1.2946,
+     -2.6349,
+     1.2857
+    ]
+   },
+   {
+    "gen": 15,
+    "best": 39.4255,
+    "mean": 38.867,
+    "worst": 37.2673,
+    "best_success": 1.0,
+    "best_expanded": 5.67,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0289,
+     0.2873,
+     1.8943,
+     1.4428,
+     -2.5859,
+     1.255
+    ]
+   },
+   {
+    "gen": 16,
+    "best": 39.4255,
+    "mean": 38.5224,
+    "worst": 35.3347,
+    "best_success": 1.0,
+    "best_expanded": 5.67,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0289,
+     0.2873,
+     1.8943,
+     1.4428,
+     -2.5859,
+     1.255
+    ]
+   },
+   {
+    "gen": 17,
+    "best": 39.4255,
+    "mean": 39.1215,
+    "worst": 38.3498,
+    "best_success": 1.0,
+    "best_expanded": 5.67,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0289,
+     0.2873,
+     1.8943,
+     1.4428,
+     -2.5859,
+     1.255
+    ]
+   },
+   {
+    "gen": 18,
+    "best": 39.4255,
+    "mean": 38.8232,
+    "worst": 36.1756,
+    "best_success": 1.0,
+    "best_expanded": 5.67,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0289,
+     0.2873,
+     1.8943,
+     1.4428,
+     -2.5859,
+     1.255
+    ]
+   },
+   {
+    "gen": 19,
+    "best": 39.463,
+    "mean": 38.9146,
+    "worst": 37.3719,
+    "best_success": 1.0,
+    "best_expanded": 5.58,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0021,
+     0.9784,
+     2.231,
+     1.9405,
+     -2.6478,
+     1.044
+    ]
+   },
+   {
+    "gen": 20,
+    "best": 39.463,
+    "mean": 38.8939,
+    "worst": 37.2405,
+    "best_success": 1.0,
+    "best_expanded": 5.58,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0021,
+     0.9784,
+     2.231,
+     1.9405,
+     -2.6478,
+     1.044
+    ]
+   },
+   {
+    "gen": 21,
+    "best": 39.5131,
+    "mean": 38.7913,
+    "worst": 35.2371,
+    "best_success": 1.0,
+    "best_expanded": 5.58,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0175,
+     0.744,
+     1.9499,
+     1.8752,
+     -2.6955,
+     0.9607
+    ]
+   },
+   {
+    "gen": 22,
+    "best": 39.5131,
+    "mean": 39.0805,
+    "worst": 37.8427,
+    "best_success": 1.0,
+    "best_expanded": 5.58,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0175,
+     0.744,
+     1.9499,
+     1.8752,
+     -2.6955,
+     0.9607
+    ]
+   },
+   {
+    "gen": 23,
+    "best": 39.6268,
+    "mean": 39.327,
+    "worst": 38.4832,
+    "best_success": 1.0,
+    "best_expanded": 5.5,
+    "best_hops": 2.42,
+    "best_genome": [
+     1.0498,
+     0.854,
+     2.2811,
+     2.1503,
+     -2.2015,
+     1.1422
+    ]
+   },
+   {
+    "gen": 24,
+    "best": 39.6719,
+    "mean": 39.1157,
+    "worst": 36.8786,
+    "best_success": 1.0,
+    "best_expanded": 5.5,
+    "best_hops": 2.42,
+    "best_genome": [
+     0.8828,
+     0.8704,
+     1.8877,
+     2.0103,
+     -2.35,
+     1.136
+    ]
+   }
+  ],
+  "evaluations": 526,
+  "time_ms": 538.3,
+  "cfg": {
+   "pop_size": 24,
+   "generations": 24,
+   "crossover": 0.85,
+   "mutation": 0.25,
+   "elite": 2
+  }
+ },
+ "bench": {
+  "bfs": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 35,
+     "time_ms": 0.08,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 3,
+     "expanded": 65,
+     "time_ms": 0.365,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良",
+      "清理风道"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.004,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 18,
+     "time_ms": 0.016,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 2,
+     "expanded": 25,
+     "time_ms": 0.118,
+     "hit": true,
+     "path": [
+      "边缘服务器",
+      "过热告警",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 6,
+     "time_ms": 0.009,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 3,
+     "expanded": 22,
+     "time_ms": 0.062,
+     "hit": true,
+     "path": [
+      "工业网关",
+      "电源模块",
+      "无法开机",
+      "电源模块老化"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 25,
+     "time_ms": 0.029,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 66,
+     "time_ms": 0.056,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 33,
+     "time_ms": 0.031,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良",
+      "清理风道",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 3,
+     "expanded": 61,
+     "time_ms": 0.084,
+     "hit": true,
+     "path": [
+      "巡检机器人",
+      "运行异响",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.006,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "内存泄漏"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": true,
+     "hops": 5,
+     "expanded": 73,
+     "time_ms": 0.074,
+     "hit": true,
+     "path": [
+      "机房A",
+      "边缘服务器",
+      "过热告警",
+      "散热不良",
+      "清理风道",
+      "运维工程师"
+     ],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.004,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "接口接触不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 6,
+     "time_ms": 0.008,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "电压不稳",
+      "加装稳压器"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 20,
+     "time_ms": 0.024,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "电源模块老化",
+      "更换电源模块",
+      "电源模块备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 3,
+     "expanded": 46,
+     "time_ms": 0.039,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "通信中断",
+      "电磁干扰",
+      "隔离干扰源"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 16,
+     "time_ms": 0.02,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.003,
+     "hit": true,
+     "path": [
+      "过充",
+      "更换电池组"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 4,
+     "time_ms": 0.007,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "更换散热风扇"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 1.0,
+    "hit_rate": 1.0,
+    "avg_expanded": 26.45,
+    "avg_hops": 2.45,
+    "avg_time_ms": 0.052,
+    "optimal_rate": 1.0
+   }
+  },
+  "dfs": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 38,
+     "time_ms": 0.063,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "无法充电",
+      "电源模块老化"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 4,
+     "expanded": 32,
+     "time_ms": 0.031,
+     "hit": false,
+     "path": [
+      "智能巡检终端",
+      "远程监控平台",
+      "升级固件",
+      "过充",
+      "更换电池组"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 23,
+     "time_ms": 0.019,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "高温环境"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 53,
+     "time_ms": 0.041,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "电解液老化",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 2,
+     "expanded": 31,
+     "time_ms": 0.025,
+     "hit": true,
+     "path": [
+      "边缘服务器",
+      "设备高温",
+      "高温环境"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 3,
+     "expanded": 30,
+     "time_ms": 0.023,
+     "hit": false,
+     "path": [
+      "风扇停转",
+      "灰尘堆积",
+      "散热不良",
+      "重涂导热硅脂"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 4,
+     "expanded": 15,
+     "time_ms": 0.016,
+     "hit": false,
+     "path": [
+      "工业网关",
+      "机房A",
+      "边缘服务器",
+      "设备高温",
+      "高温环境"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 49,
+     "time_ms": 0.037,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 58,
+     "time_ms": 0.043,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "电解液老化",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 38,
+     "time_ms": 0.03,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良",
+      "重涂导热硅脂",
+      "导热硅脂"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": false,
+     "hops": null,
+     "expanded": 51,
+     "time_ms": 0.039,
+     "hit": false,
+     "path": [],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 16,
+     "time_ms": 0.012,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "电压不稳"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": false,
+     "hops": null,
+     "expanded": 51,
+     "time_ms": 0.045,
+     "hit": false,
+     "path": [],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 11,
+     "time_ms": 0.01,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "电解液老化"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 41,
+     "time_ms": 0.028,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "接口接触不良",
+      "紧固接口"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 54,
+     "time_ms": 0.042,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "电源模块老化",
+      "更换电源模块",
+      "电源模块备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 4,
+     "expanded": 26,
+     "time_ms": 0.022,
+     "hit": false,
+     "path": [
+      "智能摄像头",
+      "存储芯片",
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": false,
+     "hops": null,
+     "expanded": 42,
+     "time_ms": 0.032,
+     "hit": false,
+     "path": [],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 10,
+     "time_ms": 0.008,
+     "hit": true,
+     "path": [
+      "过充",
+      "升级固件"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.003,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "清理风道"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 0.85,
+    "hit_rate": 0.65,
+    "avg_expanded": 33.55,
+    "avg_hops": 2.1,
+    "avg_time_ms": 0.028,
+    "optimal_rate": 0.65
+   }
+  },
+  "ucs": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 35,
+     "time_ms": 0.099,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 3,
+     "expanded": 65,
+     "time_ms": 0.106,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良",
+      "清理风道"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.009,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 18,
+     "time_ms": 0.044,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 2,
+     "expanded": 25,
+     "time_ms": 0.056,
+     "hit": true,
+     "path": [
+      "边缘服务器",
+      "过热告警",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 6,
+     "time_ms": 0.015,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 3,
+     "expanded": 22,
+     "time_ms": 0.05,
+     "hit": true,
+     "path": [
+      "工业网关",
+      "电源模块",
+      "无法开机",
+      "电源模块老化"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 25,
+     "time_ms": 0.056,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 66,
+     "time_ms": 0.104,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 33,
+     "time_ms": 0.063,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良",
+      "清理风道",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 3,
+     "expanded": 61,
+     "time_ms": 0.096,
+     "hit": true,
+     "path": [
+      "巡检机器人",
+      "运行异响",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.007,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "内存泄漏"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": true,
+     "hops": 5,
+     "expanded": 73,
+     "time_ms": 0.11,
+     "hit": true,
+     "path": [
+      "机房A",
+      "边缘服务器",
+      "过热告警",
+      "散热不良",
+      "清理风道",
+      "运维工程师"
+     ],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.006,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "接口接触不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 6,
+     "time_ms": 0.015,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "电压不稳",
+      "加装稳压器"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 20,
+     "time_ms": 0.051,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "电源模块老化",
+      "更换电源模块",
+      "电源模块备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 3,
+     "expanded": 46,
+     "time_ms": 0.08,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "通信中断",
+      "电磁干扰",
+      "隔离干扰源"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 16,
+     "time_ms": 0.038,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.005,
+     "hit": true,
+     "path": [
+      "过充",
+      "更换电池组"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 4,
+     "time_ms": 0.01,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "更换散热风扇"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 1.0,
+    "hit_rate": 1.0,
+    "avg_expanded": 26.45,
+    "avg_hops": 2.45,
+    "avg_time_ms": 0.051,
+    "optimal_rate": 1.0
+   }
+  },
+  "greedy": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 52,
+     "time_ms": 0.455,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "无法充电",
+      "电源模块老化"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 3,
+     "expanded": 79,
+     "time_ms": 0.469,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "高温环境",
+      "加装机房空调"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 9,
+     "time_ms": 0.155,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "高温环境"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 49,
+     "time_ms": 0.382,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "电解液老化",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 3,
+     "expanded": 59,
+     "time_ms": 0.347,
+     "hit": false,
+     "path": [
+      "边缘服务器",
+      "散热风扇",
+      "风扇停转",
+      "风扇轴承磨损"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 17,
+     "time_ms": 0.202,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "灰尘堆积",
+      "清理风道"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 3,
+     "expanded": 54,
+     "time_ms": 0.283,
+     "hit": true,
+     "path": [
+      "工业网关",
+      "固件",
+      "通信中断",
+      "电磁干扰"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 66,
+     "time_ms": 0.446,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 74,
+     "time_ms": 0.567,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "电解液老化",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 5,
+     "expanded": 83,
+     "time_ms": 0.599,
+     "hit": false,
+     "path": [
+      "设备高温",
+      "高温环境",
+      "加装机房空调",
+      "运维工程师",
+      "更换传感器",
+      "传感器备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 3,
+     "expanded": 70,
+     "time_ms": 0.485,
+     "hit": true,
+     "path": [
+      "巡检机器人",
+      "运行异响",
+      "灰尘堆积",
+      "清理风道"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 6,
+     "time_ms": 0.101,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "内存泄漏"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": false,
+     "hops": null,
+     "expanded": 73,
+     "time_ms": 0.387,
+     "hit": false,
+     "path": [],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 5,
+     "time_ms": 0.081,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "电解液老化"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 18,
+     "time_ms": 0.281,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "电压不稳",
+      "加装稳压器"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 76,
+     "time_ms": 0.255,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "电源模块老化",
+      "更换电源模块",
+      "电源模块备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 3,
+     "expanded": 55,
+     "time_ms": 0.195,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "通信中断",
+      "电磁干扰",
+      "隔离干扰源"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 67,
+     "time_ms": 0.395,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 4,
+     "time_ms": 0.063,
+     "hit": true,
+     "path": [
+      "过充",
+      "升级固件"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 3,
+     "expanded": 12,
+     "time_ms": 0.093,
+     "hit": false,
+     "path": [
+      "风扇组件",
+      "备件库",
+      "存储芯片备件",
+      "重插存储芯片"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 0.95,
+    "hit_rate": 0.8,
+    "avg_expanded": 46.4,
+    "avg_hops": 2.45,
+    "avg_time_ms": 0.312,
+    "optimal_rate": 0.8
+   }
+  },
+  "astar_type": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 15,
+     "time_ms": 0.064,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 3,
+     "expanded": 44,
+     "time_ms": 0.097,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良",
+      "清理风道"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.011,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 18,
+     "time_ms": 0.051,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 2,
+     "expanded": 12,
+     "time_ms": 0.035,
+     "hit": true,
+     "path": [
+      "边缘服务器",
+      "过热告警",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 6,
+     "time_ms": 0.017,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 3,
+     "expanded": 22,
+     "time_ms": 0.06,
+     "hit": true,
+     "path": [
+      "工业网关",
+      "电源模块",
+      "无法开机",
+      "电源模块老化"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 17,
+     "time_ms": 0.051,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 49,
+     "time_ms": 0.097,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 33,
+     "time_ms": 0.073,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良",
+      "清理风道",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 3,
+     "expanded": 30,
+     "time_ms": 0.074,
+     "hit": true,
+     "path": [
+      "巡检机器人",
+      "运行异响",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.009,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "内存泄漏"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": true,
+     "hops": 5,
+     "expanded": 65,
+     "time_ms": 0.137,
+     "hit": true,
+     "path": [
+      "机房A",
+      "边缘服务器",
+      "过热告警",
+      "散热不良",
+      "清理风道",
+      "运维工程师"
+     ],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.008,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "接口接触不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 6,
+     "time_ms": 0.017,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "电压不稳",
+      "加装稳压器"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 20,
+     "time_ms": 0.06,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "电源模块老化",
+      "更换电源模块",
+      "电源模块备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 3,
+     "expanded": 23,
+     "time_ms": 0.059,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "通信中断",
+      "电磁干扰",
+      "隔离干扰源"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 16,
+     "time_ms": 0.044,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.006,
+     "hit": true,
+     "path": [
+      "过充",
+      "更换电池组"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.007,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "更换散热风扇"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 1.0,
+    "hit_rate": 1.0,
+    "avg_expanded": 19.3,
+    "avg_hops": 2.45,
+    "avg_time_ms": 0.049,
+    "optimal_rate": 1.0
+   }
+  },
+  "astar_adm": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 15,
+     "time_ms": 0.206,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 3,
+     "expanded": 44,
+     "time_ms": 0.482,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良",
+      "清理风道"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.053,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 18,
+     "time_ms": 0.204,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 2,
+     "expanded": 12,
+     "time_ms": 0.15,
+     "hit": true,
+     "path": [
+      "边缘服务器",
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 6,
+     "time_ms": 0.071,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 3,
+     "expanded": 22,
+     "time_ms": 0.234,
+     "hit": true,
+     "path": [
+      "工业网关",
+      "通信模组",
+      "通信中断",
+      "接口接触不良"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 17,
+     "time_ms": 0.306,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 49,
+     "time_ms": 0.383,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 33,
+     "time_ms": 0.536,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良",
+      "清理风道",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 3,
+     "expanded": 30,
+     "time_ms": 0.321,
+     "hit": true,
+     "path": [
+      "巡检机器人",
+      "运行异响",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.033,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "电压不稳"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": true,
+     "hops": 5,
+     "expanded": 67,
+     "time_ms": 0.355,
+     "hit": true,
+     "path": [
+      "机房A",
+      "边缘服务器",
+      "设备高温",
+      "散热不良",
+      "清理风道",
+      "运维工程师"
+     ],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.021,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "接口接触不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 6,
+     "time_ms": 0.047,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "接口接触不良",
+      "紧固接口"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 20,
+     "time_ms": 0.191,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 3,
+     "expanded": 23,
+     "time_ms": 0.198,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "通信中断",
+      "固件缺陷",
+      "升级固件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 16,
+     "time_ms": 0.205,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.02,
+     "hit": true,
+     "path": [
+      "过充",
+      "更换电池组"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.018,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "更换散热风扇"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 1.0,
+    "hit_rate": 1.0,
+    "avg_expanded": 19.4,
+    "avg_hops": 2.45,
+    "avg_time_ms": 0.202,
+    "optimal_rate": 1.0
+   }
+  },
+  "astar_lr": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 3,
+     "time_ms": 0.081,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 3,
+     "expanded": 17,
+     "time_ms": 0.262,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良",
+      "清理风道"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.053,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 8,
+     "time_ms": 0.101,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 2,
+     "expanded": 3,
+     "time_ms": 0.076,
+     "hit": true,
+     "path": [
+      "边缘服务器",
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 3,
+     "time_ms": 0.043,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "灰尘堆积",
+      "清理风道"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 3,
+     "expanded": 10,
+     "time_ms": 0.123,
+     "hit": true,
+     "path": [
+      "工业网关",
+      "通信模组",
+      "通信中断",
+      "接口接触不良"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 9,
+     "time_ms": 0.105,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 24,
+     "time_ms": 0.252,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 13,
+     "time_ms": 0.172,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良",
+      "清理风道",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 3,
+     "expanded": 12,
+     "time_ms": 0.174,
+     "hit": true,
+     "path": [
+      "巡检机器人",
+      "运行异响",
+      "灰尘堆积",
+      "清理风道"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.038,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "电压不稳"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": true,
+     "hops": 5,
+     "expanded": 66,
+     "time_ms": 0.416,
+     "hit": true,
+     "path": [
+      "机房A",
+      "边缘服务器",
+      "设备高温",
+      "散热不良",
+      "清理风道",
+      "运维工程师"
+     ],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.03,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "接口接触不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 4,
+     "time_ms": 0.056,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "接口接触不良",
+      "紧固接口"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 7,
+     "time_ms": 0.116,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 3,
+     "expanded": 10,
+     "time_ms": 0.125,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "通信中断",
+      "接口接触不良",
+      "紧固接口"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 7,
+     "time_ms": 0.088,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.023,
+     "hit": true,
+     "path": [
+      "过充",
+      "更换电池组"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.025,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "更换散热风扇"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 1.0,
+    "hit_rate": 1.0,
+    "avg_expanded": 10.3,
+    "avg_hops": 2.45,
+    "avg_time_ms": 0.118,
+    "optimal_rate": 1.0
+   }
+  },
+  "astar_uniform": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 35,
+     "time_ms": 0.093,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 3,
+     "expanded": 65,
+     "time_ms": 0.115,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良",
+      "清理风道"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.048,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 18,
+     "time_ms": 0.046,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 2,
+     "expanded": 25,
+     "time_ms": 0.042,
+     "hit": true,
+     "path": [
+      "边缘服务器",
+      "过热告警",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 6,
+     "time_ms": 0.013,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 3,
+     "expanded": 22,
+     "time_ms": 0.06,
+     "hit": true,
+     "path": [
+      "工业网关",
+      "电源模块",
+      "无法开机",
+      "电源模块老化"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 25,
+     "time_ms": 0.044,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 66,
+     "time_ms": 0.097,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 33,
+     "time_ms": 0.074,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良",
+      "清理风道",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 3,
+     "expanded": 61,
+     "time_ms": 0.152,
+     "hit": true,
+     "path": [
+      "巡检机器人",
+      "运行异响",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.014,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "内存泄漏"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": true,
+     "hops": 5,
+     "expanded": 73,
+     "time_ms": 0.214,
+     "hit": true,
+     "path": [
+      "机房A",
+      "边缘服务器",
+      "过热告警",
+      "散热不良",
+      "清理风道",
+      "运维工程师"
+     ],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.031,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "接口接触不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 6,
+     "time_ms": 0.163,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "电压不稳",
+      "加装稳压器"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 20,
+     "time_ms": 0.062,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "电源模块老化",
+      "更换电源模块",
+      "电源模块备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 3,
+     "expanded": 46,
+     "time_ms": 0.062,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "通信中断",
+      "电磁干扰",
+      "隔离干扰源"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 16,
+     "time_ms": 0.133,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.009,
+     "hit": true,
+     "path": [
+      "过充",
+      "更换电池组"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 4,
+     "time_ms": 0.061,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "更换散热风扇"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 1.0,
+    "hit_rate": 1.0,
+    "avg_expanded": 26.45,
+    "avg_hops": 2.45,
+    "avg_time_ms": 0.077,
+    "optimal_rate": 1.0
+   }
+  },
+  "wastar15": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 3,
+     "time_ms": 0.105,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 4,
+     "expanded": 16,
+     "time_ms": 0.18,
+     "hit": false,
+     "path": [
+      "智能巡检终端",
+      "远程监控平台",
+      "升级固件",
+      "过充",
+      "更换电池组"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.04,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 7,
+     "time_ms": 0.08,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 2,
+     "expanded": 3,
+     "time_ms": 0.063,
+     "hit": true,
+     "path": [
+      "边缘服务器",
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 3,
+     "time_ms": 0.033,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "灰尘堆积",
+      "清理风道"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 3,
+     "expanded": 10,
+     "time_ms": 0.096,
+     "hit": true,
+     "path": [
+      "工业网关",
+      "通信模组",
+      "通信中断",
+      "接口接触不良"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 16,
+     "time_ms": 0.117,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 11,
+     "time_ms": 0.106,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 11,
+     "time_ms": 0.084,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良",
+      "清理风道",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 4,
+     "expanded": 11,
+     "time_ms": 0.083,
+     "hit": false,
+     "path": [
+      "巡检机器人",
+      "远程监控平台",
+      "升级固件",
+      "过充",
+      "更换电池组"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.019,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "电压不稳"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": true,
+     "hops": 5,
+     "expanded": 31,
+     "time_ms": 0.241,
+     "hit": true,
+     "path": [
+      "机房A",
+      "边缘服务器",
+      "设备高温",
+      "散热不良",
+      "清理风道",
+      "运维工程师"
+     ],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.019,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "接口接触不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 3,
+     "time_ms": 0.022,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "接口接触不良",
+      "紧固接口"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 7,
+     "time_ms": 0.058,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 3,
+     "expanded": 9,
+     "time_ms": 0.063,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "通信中断",
+      "接口接触不良",
+      "紧固接口"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 6,
+     "time_ms": 0.042,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.01,
+     "hit": true,
+     "path": [
+      "过充",
+      "更换电池组"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.011,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "更换散热风扇"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 1.0,
+    "hit_rate": 0.9,
+    "avg_expanded": 7.85,
+    "avg_hops": 2.55,
+    "avg_time_ms": 0.074,
+    "optimal_rate": 0.9
+   }
+  },
+  "astar_default": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 6,
+     "time_ms": 0.052,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "无法充电",
+      "电源模块老化"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 3,
+     "expanded": 17,
+     "time_ms": 0.117,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "无法充电",
+      "电源模块老化",
+      "更换电源模块"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.025,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "高温环境"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 9,
+     "time_ms": 0.089,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "电解液老化",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 2,
+     "expanded": 5,
+     "time_ms": 0.06,
+     "hit": true,
+     "path": [
+      "边缘服务器",
+      "过热告警",
+      "高温环境"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 3,
+     "time_ms": 0.024,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 3,
+     "expanded": 12,
+     "time_ms": 0.094,
+     "hit": true,
+     "path": [
+      "工业网关",
+      "主板",
+      "屏幕闪烁",
+      "电压不稳"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 8,
+     "time_ms": 0.064,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 30,
+     "time_ms": 0.245,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "电解液老化",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 14,
+     "time_ms": 0.139,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良",
+      "重涂导热硅脂",
+      "导热硅脂"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 3,
+     "expanded": 12,
+     "time_ms": 0.138,
+     "hit": true,
+     "path": [
+      "巡检机器人",
+      "运行异响",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.056,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "内存泄漏"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": true,
+     "hops": 5,
+     "expanded": 65,
+     "time_ms": 0.422,
+     "hit": true,
+     "path": [
+      "机房A",
+      "边缘服务器",
+      "过热告警",
+      "高温环境",
+      "加装机房空调",
+      "运维工程师"
+     ],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.03,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "电解液老化"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 3,
+     "time_ms": 0.039,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "电压不稳",
+      "加装稳压器"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 7,
+     "time_ms": 0.101,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "电源模块老化",
+      "更换电源模块",
+      "电源模块备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 3,
+     "expanded": 10,
+     "time_ms": 0.11,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "通信中断",
+      "电磁干扰",
+      "隔离干扰源"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 7,
+     "time_ms": 0.08,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "灰尘堆积",
+      "清理风道",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.022,
+     "hit": true,
+     "path": [
+      "过充",
+      "升级固件"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.023,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "清理风道"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 1.0,
+    "hit_rate": 1.0,
+    "avg_expanded": 10.9,
+    "avg_hops": 2.45,
+    "avg_time_ms": 0.097,
+    "optimal_rate": 1.0
+   }
+  },
+  "astar_ga": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 6,
+     "time_ms": 0.099,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "无法充电",
+      "电源模块老化"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 3,
+     "expanded": 8,
+     "time_ms": 0.106,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "无法充电",
+      "电源模块老化",
+      "更换电源模块"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.048,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "高温环境"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 7,
+     "time_ms": 0.078,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "电解液老化",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 2,
+     "expanded": 8,
+     "time_ms": 0.211,
+     "hit": true,
+     "path": [
+      "边缘服务器",
+      "过热告警",
+      "高温环境"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 4,
+     "time_ms": 0.038,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 3,
+     "expanded": 7,
+     "time_ms": 0.078,
+     "hit": true,
+     "path": [
+      "工业网关",
+      "电源模块",
+      "无法开机",
+      "电源模块老化"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 6,
+     "time_ms": 0.122,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 10,
+     "time_ms": 0.112,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "电解液老化",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 8,
+     "time_ms": 0.078,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良",
+      "重涂导热硅脂",
+      "导热硅脂"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 3,
+     "expanded": 5,
+     "time_ms": 0.058,
+     "hit": true,
+     "path": [
+      "巡检机器人",
+      "运行异响",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.035,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "内存泄漏"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": true,
+     "hops": 5,
+     "expanded": 65,
+     "time_ms": 0.399,
+     "hit": true,
+     "path": [
+      "机房A",
+      "边缘服务器",
+      "过热告警",
+      "高温环境",
+      "加装机房空调",
+      "运维工程师"
+     ],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.028,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "电解液老化"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 4,
+     "time_ms": 0.039,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "电压不稳",
+      "加装稳压器"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 5,
+     "time_ms": 0.063,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "电源模块老化",
+      "更换电源模块",
+      "电源模块备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 3,
+     "expanded": 10,
+     "time_ms": 0.104,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "通信中断",
+      "电磁干扰",
+      "隔离干扰源"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 6,
+     "time_ms": 0.059,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "灰尘堆积",
+      "清理风道",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.089,
+     "hit": true,
+     "path": [
+      "过充",
+      "升级固件"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.026,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "清理风道"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 1.0,
+    "hit_rate": 1.0,
+    "avg_expanded": 8.45,
+    "avg_hops": 2.45,
+    "avg_time_ms": 0.093,
+    "optimal_rate": 1.0
+   }
+  },
+  "wastar_ga": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 3,
+     "expanded": 5,
+     "time_ms": 0.084,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "充电接口",
+      "充电缓慢",
+      "接口接触不良"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 4,
+     "expanded": 7,
+     "time_ms": 0.118,
+     "hit": false,
+     "path": [
+      "智能巡检终端",
+      "充电接口",
+      "充电缓慢",
+      "电解液老化",
+      "更换电池组"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.05,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "高温环境"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 5,
+     "time_ms": 0.057,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "电解液老化",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 3,
+     "expanded": 5,
+     "time_ms": 0.08,
+     "hit": false,
+     "path": [
+      "边缘服务器",
+      "存储芯片",
+      "数据丢失",
+      "内存泄漏"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 4,
+     "time_ms": 0.033,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 4,
+     "expanded": 13,
+     "time_ms": 0.107,
+     "hit": false,
+     "path": [
+      "工业网关",
+      "机房A",
+      "边缘服务器",
+      "过热告警",
+      "散热不良"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 5,
+     "expanded": 10,
+     "time_ms": 0.114,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "内存泄漏",
+      "升级固件",
+      "过充",
+      "更换电池组",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 7,
+     "time_ms": 0.077,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "电解液老化",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 8,
+     "time_ms": 0.079,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良",
+      "重涂导热硅脂",
+      "导热硅脂"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 3,
+     "expanded": 5,
+     "time_ms": 0.089,
+     "hit": true,
+     "path": [
+      "巡检机器人",
+      "运行异响",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.022,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "内存泄漏"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": true,
+     "hops": 5,
+     "expanded": 70,
+     "time_ms": 0.403,
+     "hit": true,
+     "path": [
+      "机房A",
+      "边缘服务器",
+      "过热告警",
+      "高温环境",
+      "加装机房空调",
+      "运维工程师"
+     ],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.023,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "电解液老化"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 4,
+     "time_ms": 0.029,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "电压不稳",
+      "加装稳压器"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 4,
+     "time_ms": 0.039,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "电源模块老化",
+      "更换电源模块",
+      "电源模块备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 4,
+     "expanded": 8,
+     "time_ms": 0.06,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "存储芯片",
+      "数据丢失",
+      "内存泄漏",
+      "升级固件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 5,
+     "time_ms": 0.028,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.011,
+     "hit": true,
+     "path": [
+      "过充",
+      "升级固件"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 2,
+     "time_ms": 0.012,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "清理风道"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 1.0,
+    "hit_rate": 0.85,
+    "avg_expanded": 8.5,
+    "avg_hops": 2.8,
+    "avg_time_ms": 0.076,
+    "optimal_rate": 0.7
+   }
+  },
+  "mcts": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 64,
+     "time_ms": 4.081,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "无法充电",
+      "电源模块老化"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 3,
+     "expanded": 130,
+     "time_ms": 7.297,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良",
+      "重涂导热硅脂"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 20,
+     "time_ms": 1.901,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 46,
+     "time_ms": 3.263,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 2,
+     "expanded": 71,
+     "time_ms": 4.09,
+     "hit": true,
+     "path": [
+      "边缘服务器",
+      "设备高温",
+      "灰尘堆积"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 14,
+     "time_ms": 1.53,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 3,
+     "expanded": 49,
+     "time_ms": 4.972,
+     "hit": true,
+     "path": [
+      "工业网关",
+      "主板",
+      "频繁重启",
+      "内存泄漏"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 20,
+     "time_ms": 2.007,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 137,
+     "time_ms": 6.973,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 64,
+     "time_ms": 4.602,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "灰尘堆积",
+      "清理风道",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 3,
+     "expanded": 46,
+     "time_ms": 3.859,
+     "hit": true,
+     "path": [
+      "巡检机器人",
+      "运行异响",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 11,
+     "time_ms": 0.914,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "固件缺陷"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": true,
+     "hops": 5,
+     "expanded": 161,
+     "time_ms": 6.549,
+     "hit": true,
+     "path": [
+      "机房A",
+      "边缘服务器",
+      "过热告警",
+      "高温环境",
+      "加装机房空调",
+      "运维工程师"
+     ],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 13,
+     "time_ms": 1.101,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "电解液老化"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 17,
+     "time_ms": 1.516,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "电压不稳",
+      "加装稳压器"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 23,
+     "time_ms": 2.481,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "电源模块老化",
+      "更换电源模块",
+      "电源模块备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 3,
+     "expanded": 48,
+     "time_ms": 4.132,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "通信中断",
+      "电磁干扰",
+      "隔离干扰源"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 35,
+     "time_ms": 2.35,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 7,
+     "time_ms": 0.993,
+     "hit": true,
+     "path": [
+      "过充",
+      "升级固件"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 15,
+     "time_ms": 0.936,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "清理风道"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 1.0,
+    "hit_rate": 1.0,
+    "avg_expanded": 49.55,
+    "avg_hops": 2.45,
+    "avg_time_ms": 3.277,
+    "optimal_rate": 1.0
+   }
+  },
+  "mcts_ga_h": {
+   "rows": [
+    {
+     "qid": "Q01",
+     "success": true,
+     "hops": 2,
+     "expanded": 64,
+     "time_ms": 3.611,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "无法充电",
+      "电源模块老化"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q02",
+     "success": true,
+     "hops": 3,
+     "expanded": 96,
+     "time_ms": 4.951,
+     "hit": true,
+     "path": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良",
+      "重涂导热硅脂"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q03",
+     "success": true,
+     "hops": 1,
+     "expanded": 20,
+     "time_ms": 2.587,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q04",
+     "success": true,
+     "hops": 3,
+     "expanded": 43,
+     "time_ms": 3.141,
+     "hit": true,
+     "path": [
+      "电池鼓包",
+      "电解液老化",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q05",
+     "success": true,
+     "hops": 2,
+     "expanded": 71,
+     "time_ms": 3.869,
+     "hit": true,
+     "path": [
+      "边缘服务器",
+      "设备高温",
+      "灰尘堆积"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q06",
+     "success": true,
+     "hops": 2,
+     "expanded": 14,
+     "time_ms": 1.597,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q07",
+     "success": true,
+     "hops": 3,
+     "expanded": 49,
+     "time_ms": 3.966,
+     "hit": true,
+     "path": [
+      "工业网关",
+      "主板",
+      "频繁重启",
+      "内存泄漏"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q08",
+     "success": true,
+     "hops": 3,
+     "expanded": 20,
+     "time_ms": 2.398,
+     "hit": true,
+     "path": [
+      "数据丢失",
+      "电压不稳",
+      "加装稳压器",
+      "运维工程师"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q09",
+     "success": true,
+     "hops": 4,
+     "expanded": 137,
+     "time_ms": 7.688,
+     "hit": true,
+     "path": [
+      "智能电表",
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "opts": 4
+    },
+    {
+     "qid": "Q10",
+     "success": true,
+     "hops": 3,
+     "expanded": 52,
+     "time_ms": 6.23,
+     "hit": true,
+     "path": [
+      "设备高温",
+      "散热不良",
+      "重涂导热硅脂",
+      "导热硅脂"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q11",
+     "success": true,
+     "hops": 3,
+     "expanded": 51,
+     "time_ms": 3.446,
+     "hit": true,
+     "path": [
+      "巡检机器人",
+      "运行异响",
+      "风扇轴承磨损",
+      "更换散热风扇"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q12",
+     "success": true,
+     "hops": 1,
+     "expanded": 11,
+     "time_ms": 1.242,
+     "hit": true,
+     "path": [
+      "频繁重启",
+      "固件缺陷"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q13",
+     "success": true,
+     "hops": 5,
+     "expanded": 71,
+     "time_ms": 5.812,
+     "hit": true,
+     "path": [
+      "机房A",
+      "边缘服务器",
+      "过热告警",
+      "散热不良",
+      "重涂导热硅脂",
+      "运维工程师"
+     ],
+     "opts": 5
+    },
+    {
+     "qid": "Q14",
+     "success": true,
+     "hops": 1,
+     "expanded": 13,
+     "time_ms": 1.482,
+     "hit": true,
+     "path": [
+      "充电缓慢",
+      "电解液老化"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q15",
+     "success": true,
+     "hops": 2,
+     "expanded": 17,
+     "time_ms": 1.598,
+     "hit": true,
+     "path": [
+      "屏幕闪烁",
+      "电压不稳",
+      "加装稳压器"
+     ],
+     "opts": 2
+    },
+    {
+     "qid": "Q16",
+     "success": true,
+     "hops": 3,
+     "expanded": 23,
+     "time_ms": 2.51,
+     "hit": true,
+     "path": [
+      "无法开机",
+      "电源模块老化",
+      "更换电源模块",
+      "电源模块备件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q17",
+     "success": true,
+     "hops": 3,
+     "expanded": 48,
+     "time_ms": 4.074,
+     "hit": true,
+     "path": [
+      "智能摄像头",
+      "通信中断",
+      "电磁干扰",
+      "隔离干扰源"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q18",
+     "success": true,
+     "hops": 3,
+     "expanded": 48,
+     "time_ms": 3.914,
+     "hit": true,
+     "path": [
+      "风扇停转",
+      "风扇轴承磨损",
+      "更换散热风扇",
+      "风扇组件"
+     ],
+     "opts": 3
+    },
+    {
+     "qid": "Q19",
+     "success": true,
+     "hops": 1,
+     "expanded": 7,
+     "time_ms": 0.823,
+     "hit": true,
+     "path": [
+      "过充",
+      "升级固件"
+     ],
+     "opts": 1
+    },
+    {
+     "qid": "Q20",
+     "success": true,
+     "hops": 1,
+     "expanded": 15,
+     "time_ms": 0.948,
+     "hit": true,
+     "path": [
+      "风扇组件",
+      "清理风道"
+     ],
+     "opts": 1
+    }
+   ],
+   "summary": {
+    "success_rate": 1.0,
+    "hit_rate": 1.0,
+    "avg_expanded": 43.5,
+    "avg_hops": 2.45,
+    "avg_time_ms": 3.294,
+    "optimal_rate": 1.0
+   }
+  }
+ },
+ "bench_test": {
+  "bfs": {
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 29.62,
+   "avg_hops": 2.5,
+   "avg_time_ms": 0.034,
+   "optimal_rate": 1.0
+  },
+  "astar_adm": {
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 21.12,
+   "avg_hops": 2.5,
+   "avg_time_ms": 0.18,
+   "optimal_rate": 1.0
+  },
+  "astar_lr": {
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 13.38,
+   "avg_hops": 2.5,
+   "avg_time_ms": 0.098,
+   "optimal_rate": 1.0
+  },
+  "astar_ga": {
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 12.88,
+   "avg_hops": 2.5,
+   "avg_time_ms": 0.092,
+   "optimal_rate": 1.0
+  },
+  "mcts": {
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 59.25,
+   "avg_hops": 2.5,
+   "avg_time_ms": 2.893,
+   "optimal_rate": 1.0
+  }
+ },
+ "mcts_grid": [
+  {
+   "c": 0.2,
+   "success_rate": 1.0,
+   "hit_rate": 0.95,
+   "avg_expanded": 21.6,
+   "avg_hops": 2.5,
+   "avg_time_ms": 2.458,
+   "optimal_rate": 0.95
+  },
+  {
+   "c": 0.6,
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 49.55,
+   "avg_hops": 2.45,
+   "avg_time_ms": 3.074,
+   "optimal_rate": 1.0
+  },
+  {
+   "c": 1.0,
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 71.55,
+   "avg_hops": 2.45,
+   "avg_time_ms": 3.462,
+   "optimal_rate": 1.0
+  },
+  {
+   "c": 1.414,
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 104.1,
+   "avg_hops": 2.45,
+   "avg_time_ms": 4.668,
+   "optimal_rate": 1.0
+  },
+  {
+   "c": 2.0,
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 129.4,
+   "avg_hops": 2.45,
+   "avg_time_ms": 5.236,
+   "optimal_rate": 1.0
+  }
+ ],
+ "mcts_iter_sweep": [
+  {
+   "iterations": 50,
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 28.65,
+   "avg_hops": 2.45,
+   "avg_time_ms": 1.405,
+   "optimal_rate": 1.0
+  },
+  {
+   "iterations": 100,
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 38.0,
+   "avg_hops": 2.45,
+   "avg_time_ms": 1.789,
+   "optimal_rate": 1.0
+  },
+  {
+   "iterations": 200,
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 47.4,
+   "avg_hops": 2.45,
+   "avg_time_ms": 2.504,
+   "optimal_rate": 1.0
+  },
+  {
+   "iterations": 400,
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 49.85,
+   "avg_hops": 2.45,
+   "avg_time_ms": 4.054,
+   "optimal_rate": 1.0
+  },
+  {
+   "iterations": 800,
+   "success_rate": 1.0,
+   "hit_rate": 1.0,
+   "avg_expanded": 53.15,
+   "avg_hops": 2.45,
+   "avg_time_ms": 6.035,
+   "optimal_rate": 1.0
+  }
+ ],
+ "mcts_best_c": 0.6,
+ "traces": [
+  {
+   "qid": "Q01",
+   "question": "智能巡检终端出现设备高温，可能是什么原因？",
+   "astar": {
+    "ok": true,
+    "question": "智能巡检终端出现设备高温，可能是什么原因？",
+    "parsed": {
+     "mentions": [
+      {
+       "id": "dev_terminal",
+       "name": "智能巡检终端",
+       "type": "设备"
+      },
+      {
+       "id": "sym_hot",
+       "name": "设备高温",
+       "type": "症状"
+      }
+     ],
+     "head": "dev_terminal",
+     "head_name": "智能巡检终端",
+     "target_type": "原因",
+     "allow_last": [
+      "causedBy"
+     ],
+     "keywords": [
+      "原因"
+     ],
+     "max_hops": 4,
+     "pivot": "sym_hot",
+     "pivot_name": "设备高温"
+    },
+    "strategy": "A*（学习型启发）",
+    "result": {
+     "success": true,
+     "hops": 2,
+     "expanded": 4,
+     "time_ms": 0.051,
+     "nodes": [
+      "dev_terminal",
+      "sym_hot",
+      "cause_poorcool"
+     ],
+     "rels": [
+      "shows",
+      "causedBy"
+     ],
+     "node_names": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良"
+     ],
+     "rel_names": [
+      "出现症状",
+      "由…引起"
+     ],
+     "answer": "散热不良",
+     "answer_id": "cause_poorcool"
+    },
+    "order": [
+     {
+      "id": "dev_terminal",
+      "name": "智能巡检终端",
+      "type": "设备"
+     },
+     {
+      "id": "sym_hot",
+      "name": "设备高温",
+      "type": "症状"
+     },
+     {
+      "id": "sym_hot",
+      "name": "设备高温",
+      "type": "症状"
+     },
+     {
+      "id": "cause_poorcool",
+      "name": "散热不良",
+      "type": "原因"
+     }
+    ],
+    "verify": {
+     "ok": true,
+     "problems": [],
+     "edges": 2
+    },
+    "explanation": "最可能的原因是「散热不良」。证据链：智能巡检终端 —(出现症状)→ 设备高温 —(由…引起)→ 散热不良。",
+    "suggestions": [
+     "可选处置：清理风道、重涂导热硅脂"
+    ],
+    "candidates": [
+     {
+      "answer": "散热不良",
+      "hops": 2,
+      "path": [
+       "智能巡检终端",
+       "设备高温",
+       "散热不良"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起"
+      ]
+     },
+     {
+      "answer": "灰尘堆积",
+      "hops": 2,
+      "path": [
+       "智能巡检终端",
+       "设备高温",
+       "灰尘堆积"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起"
+      ]
+     },
+     {
+      "answer": "高温环境",
+      "hops": 2,
+      "path": [
+       "智能巡检终端",
+       "设备高温",
+       "高温环境"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起"
+      ]
+     }
+    ],
+    "confidence": 0.677,
+    "gold": [
+     "灰尘堆积",
+     "接口接触不良",
+     "散热不良",
+     "高温环境",
+     "电源模块老化"
+    ],
+    "hit": true,
+    "reflections": [],
+    "steps": [
+     {
+      "step": "查询解析",
+      "ms": 0.043,
+      "detail": {
+       "mentions": [
+        {
+         "id": "dev_terminal",
+         "name": "智能巡检终端",
+         "type": "设备"
+        },
+        {
+         "id": "sym_hot",
+         "name": "设备高温",
+         "type": "症状"
+        }
+       ],
+       "head": "dev_terminal",
+       "head_name": "智能巡检终端",
+       "target_type": "原因",
+       "allow_last": [
+        "causedBy"
+       ],
+       "keywords": [
+        "原因"
+       ],
+       "max_hops": 4,
+       "pivot": "sym_hot",
+       "pivot_name": "设备高温"
+      }
+     },
+     {
+      "step": "路径搜索",
+      "ms": 0.11,
+      "detail": {
+       "algo": "A*（学习型启发）",
+       "expanded": 4,
+       "hops": 2,
+       "success": true,
+       "segmented": true
+      }
+     },
+     {
+      "step": "路径校验",
+      "ms": 0.055,
+      "detail": {
+       "ok": true,
+       "problems": [],
+       "edges": 2
+      }
+     },
+     {
+      "step": "生成解释",
+      "ms": 0.4,
+      "detail": {
+       "chars": 53
+      }
+     }
+    ],
+    "total_ms": 3.09
+   },
+   "mcts": {
+    "ok": true,
+    "question": "智能巡检终端出现设备高温，可能是什么原因？",
+    "parsed": {
+     "mentions": [
+      {
+       "id": "dev_terminal",
+       "name": "智能巡检终端",
+       "type": "设备"
+      },
+      {
+       "id": "sym_hot",
+       "name": "设备高温",
+       "type": "症状"
+      }
+     ],
+     "head": "dev_terminal",
+     "head_name": "智能巡检终端",
+     "target_type": "原因",
+     "allow_last": [
+      "causedBy"
+     ],
+     "keywords": [
+      "原因"
+     ],
+     "max_hops": 4,
+     "pivot": "sym_hot",
+     "pivot_name": "设备高温"
+    },
+    "strategy": "蒙特卡洛树搜索 MCTS",
+    "result": {
+     "success": true,
+     "hops": 2,
+     "expanded": 42,
+     "time_ms": 2.02,
+     "nodes": [
+      "dev_terminal",
+      "sym_hot",
+      "cause_high_temp_env"
+     ],
+     "rels": [
+      "shows",
+      "causedBy"
+     ],
+     "node_names": [
+      "智能巡检终端",
+      "设备高温",
+      "高温环境"
+     ],
+     "rel_names": [
+      "出现症状",
+      "由…引起"
+     ],
+     "answer": "高温环境",
+     "answer_id": "cause_high_temp_env"
+    },
+    "order": [
+     {
+      "id": "dev_terminal",
+      "name": "智能巡检终端",
+      "type": "设备"
+     },
+     {
+      "id": "sym_hot",
+      "name": "设备高温",
+      "type": "症状"
+     }
+    ],
+    "verify": {
+     "ok": true,
+     "problems": [],
+     "edges": 2
+    },
+    "explanation": "最可能的原因是「高温环境」。证据链：智能巡检终端 —(出现症状)→ 设备高温 —(由…引起)→ 高温环境。",
+    "suggestions": [
+     "可选处置：加装机房空调"
+    ],
+    "candidates": [
+     {
+      "answer": "散热不良",
+      "hops": 2,
+      "path": [
+       "智能巡检终端",
+       "设备高温",
+       "散热不良"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起"
+      ]
+     },
+     {
+      "answer": "灰尘堆积",
+      "hops": 2,
+      "path": [
+       "智能巡检终端",
+       "设备高温",
+       "灰尘堆积"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起"
+      ]
+     },
+     {
+      "answer": "高温环境",
+      "hops": 2,
+      "path": [
+       "智能巡检终端",
+       "设备高温",
+       "高温环境"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起"
+      ]
+     }
+    ],
+    "confidence": 0.6418,
+    "gold": [
+     "灰尘堆积",
+     "接口接触不良",
+     "散热不良",
+     "高温环境",
+     "电源模块老化"
+    ],
+    "hit": true,
+    "reflections": [],
+    "steps": [
+     {
+      "step": "查询解析",
+      "ms": 0.046,
+      "detail": {
+       "mentions": [
+        {
+         "id": "dev_terminal",
+         "name": "智能巡检终端",
+         "type": "设备"
+        },
+        {
+         "id": "sym_hot",
+         "name": "设备高温",
+         "type": "症状"
+        }
+       ],
+       "head": "dev_terminal",
+       "head_name": "智能巡检终端",
+       "target_type": "原因",
+       "allow_last": [
+        "causedBy"
+       ],
+       "keywords": [
+        "原因"
+       ],
+       "max_hops": 4,
+       "pivot": "sym_hot",
+       "pivot_name": "设备高温"
+      }
+     },
+     {
+      "step": "路径搜索",
+      "ms": 2.161,
+      "detail": {
+       "algo": "蒙特卡洛树搜索 MCTS",
+       "expanded": 42,
+       "hops": 2,
+       "success": true,
+       "segmented": true
+      }
+     },
+     {
+      "step": "路径校验",
+      "ms": 0.071,
+      "detail": {
+       "ok": true,
+       "problems": [],
+       "edges": 2
+      }
+     },
+     {
+      "step": "生成解释",
+      "ms": 0.4,
+      "detail": {
+       "chars": 53
+      }
+     }
+    ],
+    "total_ms": 6.08
+   },
+   "bfs": {
+    "ok": true,
+    "question": "智能巡检终端出现设备高温，可能是什么原因？",
+    "parsed": {
+     "mentions": [
+      {
+       "id": "dev_terminal",
+       "name": "智能巡检终端",
+       "type": "设备"
+      },
+      {
+       "id": "sym_hot",
+       "name": "设备高温",
+       "type": "症状"
+      }
+     ],
+     "head": "dev_terminal",
+     "head_name": "智能巡检终端",
+     "target_type": "原因",
+     "allow_last": [
+      "causedBy"
+     ],
+     "keywords": [
+      "原因"
+     ],
+     "max_hops": 4,
+     "pivot": "sym_hot",
+     "pivot_name": "设备高温"
+    },
+    "strategy": "广度优先 BFS",
+    "result": {
+     "success": true,
+     "hops": 2,
+     "expanded": 4,
+     "time_ms": 0.008,
+     "nodes": [
+      "dev_terminal",
+      "sym_hot",
+      "cause_poorcool"
+     ],
+     "rels": [
+      "shows",
+      "causedBy"
+     ],
+     "node_names": [
+      "智能巡检终端",
+      "设备高温",
+      "散热不良"
+     ],
+     "rel_names": [
+      "出现症状",
+      "由…引起"
+     ],
+     "answer": "散热不良",
+     "answer_id": "cause_poorcool"
+    },
+    "order": [
+     {
+      "id": "dev_terminal",
+      "name": "智能巡检终端",
+      "type": "设备"
+     },
+     {
+      "id": "sym_hot",
+      "name": "设备高温",
+      "type": "症状"
+     },
+     {
+      "id": "sym_hot",
+      "name": "设备高温",
+      "type": "症状"
+     },
+     {
+      "id": "cause_poorcool",
+      "name": "散热不良",
+      "type": "原因"
+     }
+    ],
+    "verify": {
+     "ok": true,
+     "problems": [],
+     "edges": 2
+    },
+    "explanation": "最可能的原因是「散热不良」。证据链：智能巡检终端 —(出现症状)→ 设备高温 —(由…引起)→ 散热不良。",
+    "suggestions": [
+     "可选处置：清理风道、重涂导热硅脂"
+    ],
+    "candidates": [
+     {
+      "answer": "散热不良",
+      "hops": 2,
+      "path": [
+       "智能巡检终端",
+       "设备高温",
+       "散热不良"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起"
+      ]
+     },
+     {
+      "answer": "灰尘堆积",
+      "hops": 2,
+      "path": [
+       "智能巡检终端",
+       "设备高温",
+       "灰尘堆积"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起"
+      ]
+     },
+     {
+      "answer": "高温环境",
+      "hops": 2,
+      "path": [
+       "智能巡检终端",
+       "设备高温",
+       "高温环境"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起"
+      ]
+     }
+    ],
+    "confidence": 0.677,
+    "gold": [
+     "灰尘堆积",
+     "接口接触不良",
+     "散热不良",
+     "高温环境",
+     "电源模块老化"
+    ],
+    "hit": true,
+    "reflections": [],
+    "steps": [
+     {
+      "step": "查询解析",
+      "ms": 0.046,
+      "detail": {
+       "mentions": [
+        {
+         "id": "dev_terminal",
+         "name": "智能巡检终端",
+         "type": "设备"
+        },
+        {
+         "id": "sym_hot",
+         "name": "设备高温",
+         "type": "症状"
+        }
+       ],
+       "head": "dev_terminal",
+       "head_name": "智能巡检终端",
+       "target_type": "原因",
+       "allow_last": [
+        "causedBy"
+       ],
+       "keywords": [
+        "原因"
+       ],
+       "max_hops": 4,
+       "pivot": "sym_hot",
+       "pivot_name": "设备高温"
+      }
+     },
+     {
+      "step": "路径搜索",
+      "ms": 0.069,
+      "detail": {
+       "algo": "广度优先 BFS",
+       "expanded": 4,
+       "hops": 2,
+       "success": true,
+       "segmented": true
+      }
+     },
+     {
+      "step": "路径校验",
+      "ms": 0.066,
+      "detail": {
+       "ok": true,
+       "problems": [],
+       "edges": 2
+      }
+     },
+     {
+      "step": "生成解释",
+      "ms": 0.4,
+      "detail": {
+       "chars": 53
+      }
+     }
+    ],
+    "total_ms": 3.14
+   }
+  },
+  {
+   "qid": "Q04",
+   "question": "电池鼓包需要准备哪些备件？",
+   "astar": {
+    "ok": true,
+    "question": "电池鼓包需要准备哪些备件？",
+    "parsed": {
+     "mentions": [
+      {
+       "id": "sym_bulge",
+       "name": "电池鼓包",
+       "type": "症状"
+      }
+     ],
+     "head": "sym_bulge",
+     "head_name": "电池鼓包",
+     "target_type": "备件",
+     "allow_last": [
+      "needsPart"
+     ],
+     "keywords": [
+      "备件"
+     ],
+     "max_hops": 5,
+     "pivot": null,
+     "pivot_name": null
+    },
+    "strategy": "A*（学习型启发）",
+    "result": {
+     "success": true,
+     "hops": 3,
+     "expanded": 8,
+     "time_ms": 0.109,
+     "nodes": [
+      "sym_bulge",
+      "cause_overcharge",
+      "fix_replace_battery",
+      "sp_battery"
+     ],
+     "rels": [
+      "causedBy",
+      "fixedBy",
+      "needsPart"
+     ],
+     "node_names": [
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "rel_names": [
+      "由…引起",
+      "处置措施",
+      "需要备件"
+     ],
+     "answer": "电池组备件",
+     "answer_id": "sp_battery"
+    },
+    "order": [
+     {
+      "id": "sym_bulge",
+      "name": "电池鼓包",
+      "type": "症状"
+     },
+     {
+      "id": "cause_overcharge",
+      "name": "过充",
+      "type": "原因"
+     },
+     {
+      "id": "cause_electrolyte",
+      "name": "电解液老化",
+      "type": "原因"
+     },
+     {
+      "id": "part_battery",
+      "name": "锂电池组",
+      "type": "部件"
+     },
+     {
+      "id": "dev_meter",
+      "name": "智能电表",
+      "type": "设备"
+     },
+     {
+      "id": "doc_battery",
+      "name": "电池规格书",
+      "type": "文档"
+     },
+     {
+      "id": "fix_replace_battery",
+      "name": "更换电池组",
+      "type": "措施"
+     },
+     {
+      "id": "sp_battery",
+      "name": "电池组备件",
+      "type": "备件"
+     }
+    ],
+    "verify": {
+     "ok": true,
+     "problems": [],
+     "edges": 3
+    },
+    "explanation": "需要准备的备件是「电池组备件」。证据链：电池鼓包 —(由…引起)→ 过充 —(处置措施)→ 更换电池组 —(需要备件)→ 电池组备件。",
+    "suggestions": [],
+    "candidates": [
+     {
+      "answer": "电池组备件",
+      "hops": 3,
+      "path": [
+       "电池鼓包",
+       "过充",
+       "更换电池组",
+       "电池组备件"
+      ],
+      "rels": [
+       "由…引起",
+       "处置措施",
+       "需要备件"
+      ]
+     },
+     {
+      "answer": "电池组备件",
+      "hops": 3,
+      "path": [
+       "电池鼓包",
+       "电解液老化",
+       "更换电池组",
+       "电池组备件"
+      ],
+      "rels": [
+       "由…引起",
+       "处置措施",
+       "需要备件"
+      ]
+     }
+    ],
+    "confidence": 0.7261,
+    "gold": [
+     "电池组备件"
+    ],
+    "hit": true,
+    "reflections": [],
+    "steps": [
+     {
+      "step": "查询解析",
+      "ms": 0.034,
+      "detail": {
+       "mentions": [
+        {
+         "id": "sym_bulge",
+         "name": "电池鼓包",
+         "type": "症状"
+        }
+       ],
+       "head": "sym_bulge",
+       "head_name": "电池鼓包",
+       "target_type": "备件",
+       "allow_last": [
+        "needsPart"
+       ],
+       "keywords": [
+        "备件"
+       ],
+       "max_hops": 5,
+       "pivot": null,
+       "pivot_name": null
+      }
+     },
+     {
+      "step": "路径搜索",
+      "ms": 0.125,
+      "detail": {
+       "algo": "A*（学习型启发）",
+       "expanded": 8,
+       "hops": 3,
+       "success": true,
+       "segmented": false
+      }
+     },
+     {
+      "step": "路径校验",
+      "ms": 0.064,
+      "detail": {
+       "ok": true,
+       "problems": [],
+       "edges": 3
+      }
+     },
+     {
+      "step": "生成解释",
+      "ms": 0.4,
+      "detail": {
+       "chars": 67
+      }
+     }
+    ],
+    "total_ms": 4.37
+   },
+   "mcts": {
+    "ok": true,
+    "question": "电池鼓包需要准备哪些备件？",
+    "parsed": {
+     "mentions": [
+      {
+       "id": "sym_bulge",
+       "name": "电池鼓包",
+       "type": "症状"
+      }
+     ],
+     "head": "sym_bulge",
+     "head_name": "电池鼓包",
+     "target_type": "备件",
+     "allow_last": [
+      "needsPart"
+     ],
+     "keywords": [
+      "备件"
+     ],
+     "max_hops": 5,
+     "pivot": null,
+     "pivot_name": null
+    },
+    "strategy": "蒙特卡洛树搜索 MCTS",
+    "result": {
+     "success": true,
+     "hops": 3,
+     "expanded": 78,
+     "time_ms": 4.53,
+     "nodes": [
+      "sym_bulge",
+      "cause_electrolyte",
+      "fix_replace_battery",
+      "sp_battery"
+     ],
+     "rels": [
+      "causedBy",
+      "fixedBy",
+      "needsPart"
+     ],
+     "node_names": [
+      "电池鼓包",
+      "电解液老化",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "rel_names": [
+      "由…引起",
+      "处置措施",
+      "需要备件"
+     ],
+     "answer": "电池组备件",
+     "answer_id": "sp_battery"
+    },
+    "order": [],
+    "verify": {
+     "ok": true,
+     "problems": [],
+     "edges": 3
+    },
+    "explanation": "需要准备的备件是「电池组备件」。证据链：电池鼓包 —(由…引起)→ 电解液老化 —(处置措施)→ 更换电池组 —(需要备件)→ 电池组备件。",
+    "suggestions": [],
+    "candidates": [
+     {
+      "answer": "电池组备件",
+      "hops": 3,
+      "path": [
+       "电池鼓包",
+       "过充",
+       "更换电池组",
+       "电池组备件"
+      ],
+      "rels": [
+       "由…引起",
+       "处置措施",
+       "需要备件"
+      ]
+     },
+     {
+      "answer": "电池组备件",
+      "hops": 3,
+      "path": [
+       "电池鼓包",
+       "电解液老化",
+       "更换电池组",
+       "电池组备件"
+      ],
+      "rels": [
+       "由…引起",
+       "处置措施",
+       "需要备件"
+      ]
+     }
+    ],
+    "confidence": 0.7261,
+    "gold": [
+     "电池组备件"
+    ],
+    "hit": true,
+    "reflections": [],
+    "steps": [
+     {
+      "step": "查询解析",
+      "ms": 0.068,
+      "detail": {
+       "mentions": [
+        {
+         "id": "sym_bulge",
+         "name": "电池鼓包",
+         "type": "症状"
+        }
+       ],
+       "head": "sym_bulge",
+       "head_name": "电池鼓包",
+       "target_type": "备件",
+       "allow_last": [
+        "needsPart"
+       ],
+       "keywords": [
+        "备件"
+       ],
+       "max_hops": 5,
+       "pivot": null,
+       "pivot_name": null
+      }
+     },
+     {
+      "step": "路径搜索",
+      "ms": 4.588,
+      "detail": {
+       "algo": "蒙特卡洛树搜索 MCTS",
+       "expanded": 78,
+       "hops": 3,
+       "success": true,
+       "segmented": false
+      }
+     },
+     {
+      "step": "路径校验",
+      "ms": 0.051,
+      "detail": {
+       "ok": true,
+       "problems": [],
+       "edges": 3
+      }
+     },
+     {
+      "step": "生成解释",
+      "ms": 0.4,
+      "detail": {
+       "chars": 70
+      }
+     }
+    ],
+    "total_ms": 8.76
+   },
+   "bfs": {
+    "ok": true,
+    "question": "电池鼓包需要准备哪些备件？",
+    "parsed": {
+     "mentions": [
+      {
+       "id": "sym_bulge",
+       "name": "电池鼓包",
+       "type": "症状"
+      }
+     ],
+     "head": "sym_bulge",
+     "head_name": "电池鼓包",
+     "target_type": "备件",
+     "allow_last": [
+      "needsPart"
+     ],
+     "keywords": [
+      "备件"
+     ],
+     "max_hops": 5,
+     "pivot": null,
+     "pivot_name": null
+    },
+    "strategy": "广度优先 BFS",
+    "result": {
+     "success": true,
+     "hops": 3,
+     "expanded": 18,
+     "time_ms": 0.045,
+     "nodes": [
+      "sym_bulge",
+      "cause_overcharge",
+      "fix_replace_battery",
+      "sp_battery"
+     ],
+     "rels": [
+      "causedBy",
+      "fixedBy",
+      "needsPart"
+     ],
+     "node_names": [
+      "电池鼓包",
+      "过充",
+      "更换电池组",
+      "电池组备件"
+     ],
+     "rel_names": [
+      "由…引起",
+      "处置措施",
+      "需要备件"
+     ],
+     "answer": "电池组备件",
+     "answer_id": "sp_battery"
+    },
+    "order": [
+     {
+      "id": "sym_bulge",
+      "name": "电池鼓包",
+      "type": "症状"
+     },
+     {
+      "id": "cause_overcharge",
+      "name": "过充",
+      "type": "原因"
+     },
+     {
+      "id": "cause_electrolyte",
+      "name": "电解液老化",
+      "type": "原因"
+     },
+     {
+      "id": "doc_battery",
+      "name": "电池规格书",
+      "type": "文档"
+     },
+     {
+      "id": "part_battery",
+      "name": "锂电池组",
+      "type": "部件"
+     },
+     {
+      "id": "dev_meter",
+      "name": "智能电表",
+      "type": "设备"
+     },
+     {
+      "id": "fix_replace_battery",
+      "name": "更换电池组",
+      "type": "措施"
+     },
+     {
+      "id": "fix_upgrade_fw",
+      "name": "升级固件",
+      "type": "措施"
+     },
+     {
+      "id": "sym_powerfail",
+      "name": "无法开机",
+      "type": "症状"
+     },
+     {
+      "id": "sym_slowcharge",
+      "name": "充电缓慢",
+      "type": "症状"
+     },
+     {
+      "id": "ven_a",
+      "name": "厂商A",
+      "type": "厂商"
+     },
+     {
+      "id": "dev_terminal",
+      "name": "智能巡检终端",
+      "type": "设备"
+     },
+     {
+      "id": "dev_robot",
+      "name": "巡检机器人",
+      "type": "设备"
+     },
+     {
+      "id": "part_sensor",
+      "name": "温湿度传感器",
+      "type": "部件"
+     },
+     {
+      "id": "part_comm",
+      "name": "通信模组",
+      "type": "部件"
+     },
+     {
+      "id": "env_outdoor",
+      "name": "户外机柜",
+      "type": "环境"
+     },
+     {
+      "id": "tk_power",
+      "name": "电源故障工单",
+      "type": "工单"
+     },
+     {
+      "id": "sp_battery",
+      "name": "电池组备件",
+      "type": "备件"
+     }
+    ],
+    "verify": {
+     "ok": true,
+     "problems": [],
+     "edges": 3
+    },
+    "explanation": "需要准备的备件是「电池组备件」。证据链：电池鼓包 —(由…引起)→ 过充 —(处置措施)→ 更换电池组 —(需要备件)→ 电池组备件。",
+    "suggestions": [],
+    "candidates": [
+     {
+      "answer": "电池组备件",
+      "hops": 3,
+      "path": [
+       "电池鼓包",
+       "过充",
+       "更换电池组",
+       "电池组备件"
+      ],
+      "rels": [
+       "由…引起",
+       "处置措施",
+       "需要备件"
+      ]
+     },
+     {
+      "answer": "电池组备件",
+      "hops": 3,
+      "path": [
+       "电池鼓包",
+       "电解液老化",
+       "更换电池组",
+       "电池组备件"
+      ],
+      "rels": [
+       "由…引起",
+       "处置措施",
+       "需要备件"
+      ]
+     }
+    ],
+    "confidence": 0.7261,
+    "gold": [
+     "电池组备件"
+    ],
+    "hit": true,
+    "reflections": [],
+    "steps": [
+     {
+      "step": "查询解析",
+      "ms": 0.057,
+      "detail": {
+       "mentions": [
+        {
+         "id": "sym_bulge",
+         "name": "电池鼓包",
+         "type": "症状"
+        }
+       ],
+       "head": "sym_bulge",
+       "head_name": "电池鼓包",
+       "target_type": "备件",
+       "allow_last": [
+        "needsPart"
+       ],
+       "keywords": [
+        "备件"
+       ],
+       "max_hops": 5,
+       "pivot": null,
+       "pivot_name": null
+      }
+     },
+     {
+      "step": "路径搜索",
+      "ms": 0.068,
+      "detail": {
+       "algo": "广度优先 BFS",
+       "expanded": 18,
+       "hops": 3,
+       "success": true,
+       "segmented": false
+      }
+     },
+     {
+      "step": "路径校验",
+      "ms": 0.092,
+      "detail": {
+       "ok": true,
+       "problems": [],
+       "edges": 3
+      }
+     },
+     {
+      "step": "生成解释",
+      "ms": 0.4,
+      "detail": {
+       "chars": 67
+      }
+     }
+    ],
+    "total_ms": 4.09
+   }
+  },
+  {
+   "qid": "Q13",
+   "question": "机房A 中的边缘服务器温度告警，应该由谁处理？",
+   "astar": {
+    "ok": true,
+    "question": "机房A 中的边缘服务器温度告警，应该由谁处理？",
+    "parsed": {
+     "mentions": [
+      {
+       "id": "env_room",
+       "name": "机房A",
+       "type": "环境"
+      },
+      {
+       "id": "dev_edge",
+       "name": "边缘服务器",
+       "type": "设备"
+      }
+     ],
+     "head": "env_room",
+     "head_name": "机房A",
+     "target_type": "角色",
+     "allow_last": [
+      "executedBy"
+     ],
+     "keywords": [
+      "谁"
+     ],
+     "max_hops": 5,
+     "pivot": null,
+     "pivot_name": null
+    },
+    "strategy": "A*（学习型启发）",
+    "result": {
+     "success": true,
+     "hops": 5,
+     "expanded": 66,
+     "time_ms": 0.497,
+     "nodes": [
+      "env_room",
+      "dev_edge",
+      "sym_hot",
+      "cause_poorcool",
+      "fix_clean_duct",
+      "role_engineer"
+     ],
+     "rels": [
+      "deploys",
+      "shows",
+      "causedBy",
+      "fixedBy",
+      "executedBy"
+     ],
+     "node_names": [
+      "机房A",
+      "边缘服务器",
+      "设备高温",
+      "散热不良",
+      "清理风道",
+      "运维工程师"
+     ],
+     "rel_names": [
+      "部署",
+      "出现症状",
+      "由…引起",
+      "处置措施",
+      "执行角色"
+     ],
+     "answer": "运维工程师",
+     "answer_id": "role_engineer"
+    },
+    "order": [
+     {
+      "id": "env_room",
+      "name": "机房A",
+      "type": "环境"
+     },
+     {
+      "id": "dev_edge",
+      "name": "边缘服务器",
+      "type": "设备"
+     },
+     {
+      "id": "dev_gateway",
+      "name": "工业网关",
+      "type": "设备"
+     },
+     {
+      "id": "sym_hot",
+      "name": "设备高温",
+      "type": "症状"
+     },
+     {
+      "id": "sym_alert",
+      "name": "过热告警",
+      "type": "症状"
+     },
+     {
+      "id": "part_fan",
+      "name": "散热风扇",
+      "type": "部件"
+     },
+     {
+      "id": "part_comm",
+      "name": "通信模组",
+      "type": "部件"
+     },
+     {
+      "id": "part_mainboard",
+      "name": "主板",
+      "type": "部件"
+     },
+     {
+      "id": "part_firmware",
+      "name": "固件",
+      "type": "部件"
+     },
+     {
+      "id": "part_power",
+      "name": "电源模块",
+      "type": "部件"
+     },
+     {
+      "id": "part_heatsink",
+      "name": "散热模组",
+      "type": "部件"
+     },
+     {
+      "id": "part_storage",
+      "name": "存储芯片",
+      "type": "部件"
+     },
+     {
+      "id": "role_remote",
+      "name": "远程监控平台",
+      "type": "系统"
+     },
+     {
+      "id": "tk_offline",
+      "name": "批量离线工单",
+      "type": "工单"
+     },
+     {
+      "id": "tk_heat",
+      "name": "高温工单集群",
+      "type": "工单"
+     },
+     {
+      "id": "cause_poorcool",
+      "name": "散热不良",
+      "type": "原因"
+     },
+     {
+      "id": "cause_dust",
+      "name": "灰尘堆积",
+      "type": "原因"
+     },
+     {
+      "id": "cause_high_temp_env",
+      "name": "高温环境",
+      "type": "原因"
+     },
+     {
+      "id": "sym_offline",
+      "name": "通信中断",
+      "type": "症状"
+     },
+     {
+      "id": "sym_reboot",
+      "name": "频繁重启",
+      "type": "症状"
+     },
+     {
+      "id": "dev_terminal",
+      "name": "智能巡检终端",
+      "type": "设备"
+     },
+     {
+      "id": "sym_dataloss",
+      "name": "数据丢失",
+      "type": "症状"
+     },
+     {
+      "id": "sym_noise",
+      "name": "运行异响",
+      "type": "症状"
+     },
+     {
+      "id": "sym_powerfail",
+      "name": "无法开机",
+      "type": "症状"
+     },
+     {
+      "id": "fix_upgrade_fw",
+      "name": "升级固件",
+      "type": "措施"
+     },
+     {
+      "id": "dev_robot",
+      "name": "巡检机器人",
+      "type": "设备"
+     },
+     {
+      "id": "sym_fanstop",
+      "name": "风扇停转",
+      "type": "症状"
+     },
+     {
+      "id": "sym_flicker",
+      "name": "屏幕闪烁",
+      "type": "症状"
+     },
+     {
+      "id": "dev_camera",
+      "name": "智能摄像头",
+      "type": "设备"
+     },
+     {
+      "id": "dev_meter",
+      "name": "智能电表",
+      "type": "设备"
+     },
+     {
+      "id": "dev_ap",
+      "name": "无线接入点",
+      "type": "设备"
+     },
+     {
+      "id": "ven_a",
+      "name": "厂商A",
+      "type": "厂商"
+     },
+     {
+      "id": "ven_b",
+      "name": "厂商B",
+      "type": "厂商"
+     },
+     {
+      "id": "doc_thermal",
+      "name": "散热设计白皮书",
+      "type": "文档"
+     },
+     {
+      "id": "doc_sop",
+      "name": "现场处置SOP",
+      "type": "文档"
+     },
+     {
+      "id": "ven_c",
+      "name": "厂商C",
+      "type": "厂商"
+     },
+     {
+      "id": "fix_clean_duct",
+      "name": "清理风道",
+      "type": "措施"
+     },
+     {
+      "id": "fix_paste",
+      "name": "重涂导热硅脂",
+      "type": "措施"
+     },
+     {
+      "id": "cause_contact",
+      "name": "接口接触不良",
+      "type": "原因"
+     },
+     {
+      "id": "cause_voltage",
+      "name": "电压不稳",
+      "type": "原因"
+     },
+     {
+      "id": "cause_overcharge",
+      "name": "过充",
+      "type": "原因"
+     },
+     {
+      "id": "fix_aircon",
+      "name": "加装机房空调",
+      "type": "措施"
+     },
+     {
+      "id": "cause_firmware",
+      "name": "固件缺陷",
+      "type": "原因"
+     },
+     {
+      "id": "cause_memleak",
+      "name": "内存泄漏",
+      "type": "原因"
+     },
+     {
+      "id": "cause_bearing",
+      "name": "风扇轴承磨损",
+      "type": "原因"
+     },
+     {
+      "id": "cause_power_aging",
+      "name": "电源模块老化",
+      "type": "原因"
+     },
+     {
+      "id": "cause_emi",
+      "name": "电磁干扰",
+      "type": "原因"
+     },
+     {
+      "id": "sym_nocharge",
+      "name": "无法充电",
+      "type": "症状"
+     },
+     {
+      "id": "part_battery",
+      "name": "锂电池组",
+      "type": "部件"
+     },
+     {
+      "id": "sym_bulge",
+      "name": "电池鼓包",
+      "type": "症状"
+     },
+     {
+      "id": "part_sensor",
+      "name": "温湿度传感器",
+      "type": "部件"
+     },
+     {
+      "id": "env_workshop",
+      "name": "生产车间",
+      "type": "环境"
+     },
+     {
+      "id": "part_charger",
+      "name": "充电接口",
+      "type": "部件"
+     },
+     {
+      "id": "role_ticket",
+      "name": "维修工单系统",
+      "type": "系统"
+     },
+     {
+      "id": "env_outdoor",
+      "name": "户外机柜",
+      "type": "环境"
+     },
+     {
+      "id": "doc_fan",
+      "name": "风扇维护手册",
+      "type": "文档"
+     },
+     {
+      "id": "doc_net",
+      "name": "通信调试手册",
+      "type": "文档"
+     },
+     {
+      "id": "doc_fw",
+      "name": "固件发布说明",
+      "type": "文档"
+     },
+     {
+      "id": "tk_battery",
+      "name": "电池召回工单",
+      "type": "工单"
+     },
+     {
+      "id": "doc_storage",
+      "name": "存储可靠性报告",
+      "type": "文档"
+     },
+     {
+      "id": "tk_reboot",
+      "name": "重启问题工单",
+      "type": "工单"
+     },
+     {
+      "id": "doc_power",
+      "name": "电源选型指南",
+      "type": "文档"
+     },
+     {
+      "id": "tk_dataloss",
+      "name": "数据丢失案例",
+      "type": "工单"
+     },
+     {
+      "id": "tk_power",
+      "name": "电源故障工单",
+      "type": "工单"
+     },
+     {
+      "id": "sp_fan",
+      "name": "风扇组件",
+      "type": "备件"
+     },
+     {
+      "id": "role_engineer",
+      "name": "运维工程师",
+      "type": "角色"
+     }
+    ],
+    "verify": {
+     "ok": true,
+     "problems": [],
+     "edges": 5
+    },
+    "explanation": "该处置应由「运维工程师」执行。证据链：机房A —(部署)→ 边缘服务器 —(出现症状)→ 设备高温 —(由…引起)→ 散热不良 —(处置措施)→ 清理风道 —(执行角色)→ 运维工程师。",
+    "suggestions": [],
+    "candidates": [
+     {
+      "answer": "运维工程师",
+      "hops": 5,
+      "path": [
+       "机房A",
+       "边缘服务器",
+       "过热告警",
+       "散热不良",
+       "清理风道",
+       "运维工程师"
+      ],
+      "rels": [
+       "部署",
+       "出现症状",
+       "由…引起",
+       "处置措施",
+       "执行角色"
+      ]
+     },
+     {
+      "answer": "运维工程师",
+      "hops": 5,
+      "path": [
+       "机房A",
+       "边缘服务器",
+       "过热告警",
+       "散热不良",
+       "重涂导热硅脂",
+       "运维工程师"
+      ],
+      "rels": [
+       "部署",
+       "出现症状",
+       "由…引起",
+       "处置措施",
+       "执行角色"
+      ]
+     },
+     {
+      "answer": "运维工程师",
+      "hops": 5,
+      "path": [
+       "机房A",
+       "边缘服务器",
+       "过热告警",
+       "高温环境",
+       "加装机房空调",
+       "运维工程师"
+      ],
+      "rels": [
+       "部署",
+       "出现症状",
+       "由…引起",
+       "处置措施",
+       "执行角色"
+      ]
+     },
+     {
+      "answer": "运维工程师",
+      "hops": 5,
+      "path": [
+       "机房A",
+       "边缘服务器",
+       "设备高温",
+       "散热不良",
+       "清理风道",
+       "运维工程师"
+      ],
+      "rels": [
+       "部署",
+       "出现症状",
+       "由…引起",
+       "处置措施",
+       "执行角色"
+      ]
+     }
+    ],
+    "confidence": 1.0,
+    "gold": [
+     "运维工程师"
+    ],
+    "hit": true,
+    "reflections": [],
+    "steps": [
+     {
+      "step": "查询解析",
+      "ms": 0.051,
+      "detail": {
+       "mentions": [
+        {
+         "id": "env_room",
+         "name": "机房A",
+         "type": "环境"
+        },
+        {
+         "id": "dev_edge",
+         "name": "边缘服务器",
+         "type": "设备"
+        }
+       ],
+       "head": "env_room",
+       "head_name": "机房A",
+       "target_type": "角色",
+       "allow_last": [
+        "executedBy"
+       ],
+       "keywords": [
+        "谁"
+       ],
+       "max_hops": 5,
+       "pivot": null,
+       "pivot_name": null
+      }
+     },
+     {
+      "step": "路径搜索",
+      "ms": 0.523,
+      "detail": {
+       "algo": "A*（学习型启发）",
+       "expanded": 66,
+       "hops": 5,
+       "success": true,
+       "segmented": false
+      }
+     },
+     {
+      "step": "路径校验",
+      "ms": 0.092,
+      "detail": {
+       "ok": true,
+       "problems": [],
+       "edges": 5
+      }
+     },
+     {
+      "step": "生成解释",
+      "ms": 0.4,
+      "detail": {
+       "chars": 93
+      }
+     }
+    ],
+    "total_ms": 9.12
+   },
+   "mcts": {
+    "ok": true,
+    "question": "机房A 中的边缘服务器温度告警，应该由谁处理？",
+    "parsed": {
+     "mentions": [
+      {
+       "id": "env_room",
+       "name": "机房A",
+       "type": "环境"
+      },
+      {
+       "id": "dev_edge",
+       "name": "边缘服务器",
+       "type": "设备"
+      }
+     ],
+     "head": "env_room",
+     "head_name": "机房A",
+     "target_type": "角色",
+     "allow_last": [
+      "executedBy"
+     ],
+     "keywords": [
+      "谁"
+     ],
+     "max_hops": 5,
+     "pivot": null,
+     "pivot_name": null
+    },
+    "strategy": "蒙特卡洛树搜索 MCTS",
+    "result": {
+     "success": true,
+     "hops": 5,
+     "expanded": 189,
+     "time_ms": 9.648,
+     "nodes": [
+      "env_room",
+      "dev_edge",
+      "sym_alert",
+      "cause_poorcool",
+      "fix_clean_duct",
+      "role_engineer"
+     ],
+     "rels": [
+      "deploys",
+      "shows",
+      "causedBy",
+      "fixedBy",
+      "executedBy"
+     ],
+     "node_names": [
+      "机房A",
+      "边缘服务器",
+      "过热告警",
+      "散热不良",
+      "清理风道",
+      "运维工程师"
+     ],
+     "rel_names": [
+      "部署",
+      "出现症状",
+      "由…引起",
+      "处置措施",
+      "执行角色"
+     ],
+     "answer": "运维工程师",
+     "answer_id": "role_engineer"
+    },
+    "order": [],
+    "verify": {
+     "ok": true,
+     "problems": [],
+     "edges": 5
+    },
+    "explanation": "该处置应由「运维工程师」执行。证据链：机房A —(部署)→ 边缘服务器 —(出现症状)→ 过热告警 —(由…引起)→ 散热不良 —(处置措施)→ 清理风道 —(执行角色)→ 运维工程师。",
+    "suggestions": [],
+    "candidates": [
+     {
+      "answer": "运维工程师",
+      "hops": 5,
+      "path": [
+       "机房A",
+       "边缘服务器",
+       "过热告警",
+       "散热不良",
+       "清理风道",
+       "运维工程师"
+      ],
+      "rels": [
+       "部署",
+       "出现症状",
+       "由…引起",
+       "处置措施",
+       "执行角色"
+      ]
+     },
+     {
+      "answer": "运维工程师",
+      "hops": 5,
+      "path": [
+       "机房A",
+       "边缘服务器",
+       "过热告警",
+       "散热不良",
+       "重涂导热硅脂",
+       "运维工程师"
+      ],
+      "rels": [
+       "部署",
+       "出现症状",
+       "由…引起",
+       "处置措施",
+       "执行角色"
+      ]
+     },
+     {
+      "answer": "运维工程师",
+      "hops": 5,
+      "path": [
+       "机房A",
+       "边缘服务器",
+       "过热告警",
+       "高温环境",
+       "加装机房空调",
+       "运维工程师"
+      ],
+      "rels": [
+       "部署",
+       "出现症状",
+       "由…引起",
+       "处置措施",
+       "执行角色"
+      ]
+     },
+     {
+      "answer": "运维工程师",
+      "hops": 5,
+      "path": [
+       "机房A",
+       "边缘服务器",
+       "设备高温",
+       "散热不良",
+       "清理风道",
+       "运维工程师"
+      ],
+      "rels": [
+       "部署",
+       "出现症状",
+       "由…引起",
+       "处置措施",
+       "执行角色"
+      ]
+     }
+    ],
+    "confidence": 1.0,
+    "gold": [
+     "运维工程师"
+    ],
+    "hit": true,
+    "reflections": [],
+    "steps": [
+     {
+      "step": "查询解析",
+      "ms": 0.047,
+      "detail": {
+       "mentions": [
+        {
+         "id": "env_room",
+         "name": "机房A",
+         "type": "环境"
+        },
+        {
+         "id": "dev_edge",
+         "name": "边缘服务器",
+         "type": "设备"
+        }
+       ],
+       "head": "env_room",
+       "head_name": "机房A",
+       "target_type": "角色",
+       "allow_last": [
+        "executedBy"
+       ],
+       "keywords": [
+        "谁"
+       ],
+       "max_hops": 5,
+       "pivot": null,
+       "pivot_name": null
+      }
+     },
+     {
+      "step": "路径搜索",
+      "ms": 9.698,
+      "detail": {
+       "algo": "蒙特卡洛树搜索 MCTS",
+       "expanded": 189,
+       "hops": 5,
+       "success": true,
+       "segmented": false
+      }
+     },
+     {
+      "step": "路径校验",
+      "ms": 0.115,
+      "detail": {
+       "ok": true,
+       "problems": [],
+       "edges": 5
+      }
+     },
+     {
+      "step": "生成解释",
+      "ms": 0.4,
+      "detail": {
+       "chars": 93
+      }
+     }
+    ],
+    "total_ms": 17.88
+   },
+   "bfs": {
+    "ok": true,
+    "question": "机房A 中的边缘服务器温度告警，应该由谁处理？",
+    "parsed": {
+     "mentions": [
+      {
+       "id": "env_room",
+       "name": "机房A",
+       "type": "环境"
+      },
+      {
+       "id": "dev_edge",
+       "name": "边缘服务器",
+       "type": "设备"
+      }
+     ],
+     "head": "env_room",
+     "head_name": "机房A",
+     "target_type": "角色",
+     "allow_last": [
+      "executedBy"
+     ],
+     "keywords": [
+      "谁"
+     ],
+     "max_hops": 5,
+     "pivot": null,
+     "pivot_name": null
+    },
+    "strategy": "广度优先 BFS",
+    "result": {
+     "success": true,
+     "hops": 5,
+     "expanded": 73,
+     "time_ms": 0.08,
+     "nodes": [
+      "env_room",
+      "dev_edge",
+      "sym_alert",
+      "cause_poorcool",
+      "fix_clean_duct",
+      "role_engineer"
+     ],
+     "rels": [
+      "deploys",
+      "shows",
+      "causedBy",
+      "fixedBy",
+      "executedBy"
+     ],
+     "node_names": [
+      "机房A",
+      "边缘服务器",
+      "过热告警",
+      "散热不良",
+      "清理风道",
+      "运维工程师"
+     ],
+     "rel_names": [
+      "部署",
+      "出现症状",
+      "由…引起",
+      "处置措施",
+      "执行角色"
+     ],
+     "answer": "运维工程师",
+     "answer_id": "role_engineer"
+    },
+    "order": [
+     {
+      "id": "env_room",
+      "name": "机房A",
+      "type": "环境"
+     },
+     {
+      "id": "dev_edge",
+      "name": "边缘服务器",
+      "type": "设备"
+     },
+     {
+      "id": "dev_gateway",
+      "name": "工业网关",
+      "type": "设备"
+     },
+     {
+      "id": "part_fan",
+      "name": "散热风扇",
+      "type": "部件"
+     },
+     {
+      "id": "part_power",
+      "name": "电源模块",
+      "type": "部件"
+     },
+     {
+      "id": "part_mainboard",
+      "name": "主板",
+      "type": "部件"
+     },
+     {
+      "id": "part_storage",
+      "name": "存储芯片",
+      "type": "部件"
+     },
+     {
+      "id": "part_heatsink",
+      "name": "散热模组",
+      "type": "部件"
+     },
+     {
+      "id": "sym_alert",
+      "name": "过热告警",
+      "type": "症状"
+     },
+     {
+      "id": "sym_hot",
+      "name": "设备高温",
+      "type": "症状"
+     },
+     {
+      "id": "role_remote",
+      "name": "远程监控平台",
+      "type": "系统"
+     },
+     {
+      "id": "tk_heat",
+      "name": "高温工单集群",
+      "type": "工单"
+     },
+     {
+      "id": "part_comm",
+      "name": "通信模组",
+      "type": "部件"
+     },
+     {
+      "id": "part_firmware",
+      "name": "固件",
+      "type": "部件"
+     },
+     {
+      "id": "tk_offline",
+      "name": "批量离线工单",
+      "type": "工单"
+     },
+     {
+      "id": "sym_fanstop",
+      "name": "风扇停转",
+      "type": "症状"
+     },
+     {
+      "id": "sym_noise",
+      "name": "运行异响",
+      "type": "症状"
+     },
+     {
+      "id": "ven_b",
+      "name": "厂商B",
+      "type": "厂商"
+     },
+     {
+      "id": "dev_terminal",
+      "name": "智能巡检终端",
+      "type": "设备"
+     },
+     {
+      "id": "dev_robot",
+      "name": "巡检机器人",
+      "type": "设备"
+     },
+     {
+      "id": "sym_powerfail",
+      "name": "无法开机",
+      "type": "症状"
+     },
+     {
+      "id": "sym_reboot",
+      "name": "频繁重启",
+      "type": "症状"
+     },
+     {
+      "id": "ven_a",
+      "name": "厂商A",
+      "type": "厂商"
+     },
+     {
+      "id": "dev_ap",
+      "name": "无线接入点",
+      "type": "设备"
+     },
+     {
+      "id": "sym_flicker",
+      "name": "屏幕闪烁",
+      "type": "症状"
+     },
+     {
+      "id": "sym_dataloss",
+      "name": "数据丢失",
+      "type": "症状"
+     },
+     {
+      "id": "dev_camera",
+      "name": "智能摄像头",
+      "type": "设备"
+     },
+     {
+      "id": "cause_poorcool",
+      "name": "散热不良",
+      "type": "原因"
+     },
+     {
+      "id": "cause_high_temp_env",
+      "name": "高温环境",
+      "type": "原因"
+     },
+     {
+      "id": "doc_thermal",
+      "name": "散热设计白皮书",
+      "type": "文档"
+     },
+     {
+      "id": "cause_dust",
+      "name": "灰尘堆积",
+      "type": "原因"
+     },
+     {
+      "id": "doc_sop",
+      "name": "现场处置SOP",
+      "type": "文档"
+     },
+     {
+      "id": "fix_upgrade_fw",
+      "name": "升级固件",
+      "type": "措施"
+     },
+     {
+      "id": "sym_offline",
+      "name": "通信中断",
+      "type": "症状"
+     },
+     {
+      "id": "ven_c",
+      "name": "厂商C",
+      "type": "厂商"
+     },
+     {
+      "id": "dev_meter",
+      "name": "智能电表",
+      "type": "设备"
+     },
+     {
+      "id": "cause_bearing",
+      "name": "风扇轴承磨损",
+      "type": "原因"
+     },
+     {
+      "id": "doc_fan",
+      "name": "风扇维护手册",
+      "type": "文档"
+     },
+     {
+      "id": "part_battery",
+      "name": "锂电池组",
+      "type": "部件"
+     },
+     {
+      "id": "part_charger",
+      "name": "充电接口",
+      "type": "部件"
+     },
+     {
+      "id": "part_sensor",
+      "name": "温湿度传感器",
+      "type": "部件"
+     },
+     {
+      "id": "sym_nocharge",
+      "name": "无法充电",
+      "type": "症状"
+     },
+     {
+      "id": "env_workshop",
+      "name": "生产车间",
+      "type": "环境"
+     },
+     {
+      "id": "tk_battery",
+      "name": "电池召回工单",
+      "type": "工单"
+     },
+     {
+      "id": "env_outdoor",
+      "name": "户外机柜",
+      "type": "环境"
+     },
+     {
+      "id": "tk_reboot",
+      "name": "重启问题工单",
+      "type": "工单"
+     },
+     {
+      "id": "cause_power_aging",
+      "name": "电源模块老化",
+      "type": "原因"
+     },
+     {
+      "id": "cause_overcharge",
+      "name": "过充",
+      "type": "原因"
+     },
+     {
+      "id": "cause_memleak",
+      "name": "内存泄漏",
+      "type": "原因"
+     },
+     {
+      "id": "cause_firmware",
+      "name": "固件缺陷",
+      "type": "原因"
+     },
+     {
+      "id": "cause_voltage",
+      "name": "电压不稳",
+      "type": "原因"
+     },
+     {
+      "id": "doc_fw",
+      "name": "固件发布说明",
+      "type": "文档"
+     },
+     {
+      "id": "cause_contact",
+      "name": "接口接触不良",
+      "type": "原因"
+     },
+     {
+      "id": "doc_power",
+      "name": "电源选型指南",
+      "type": "文档"
+     },
+     {
+      "id": "doc_storage",
+      "name": "存储可靠性报告",
+      "type": "文档"
+     },
+     {
+      "id": "tk_dataloss",
+      "name": "数据丢失案例",
+      "type": "工单"
+     },
+     {
+      "id": "fix_clean_duct",
+      "name": "清理风道",
+      "type": "措施"
+     },
+     {
+      "id": "fix_paste",
+      "name": "重涂导热硅脂",
+      "type": "措施"
+     },
+     {
+      "id": "fix_aircon",
+      "name": "加装机房空调",
+      "type": "措施"
+     },
+     {
+      "id": "role_ticket",
+      "name": "维修工单系统",
+      "type": "系统"
+     },
+     {
+      "id": "cause_emi",
+      "name": "电磁干扰",
+      "type": "原因"
+     },
+     {
+      "id": "doc_net",
+      "name": "通信调试手册",
+      "type": "文档"
+     },
+     {
+      "id": "sym_bulge",
+      "name": "电池鼓包",
+      "type": "症状"
+     },
+     {
+      "id": "tk_power",
+      "name": "电源故障工单",
+      "type": "工单"
+     },
+     {
+      "id": "fix_replace_fan",
+      "name": "更换散热风扇",
+      "type": "措施"
+     },
+     {
+      "id": "sym_slowcharge",
+      "name": "充电缓慢",
+      "type": "症状"
+     },
+     {
+      "id": "doc_sensor",
+      "name": "传感器标定规范",
+      "type": "文档"
+     },
+     {
+      "id": "fix_replace_power",
+      "name": "更换电源模块",
+      "type": "措施"
+     },
+     {
+      "id": "fix_replace_battery",
+      "name": "更换电池组",
+      "type": "措施"
+     },
+     {
+      "id": "fix_stabilizer",
+      "name": "加装稳压器",
+      "type": "措施"
+     },
+     {
+      "id": "fix_tighten",
+      "name": "紧固接口",
+      "type": "措施"
+     },
+     {
+      "id": "sp_fan",
+      "name": "风扇组件",
+      "type": "备件"
+     },
+     {
+      "id": "role_engineer",
+      "name": "运维工程师",
+      "type": "角色"
+     }
+    ],
+    "verify": {
+     "ok": true,
+     "problems": [],
+     "edges": 5
+    },
+    "explanation": "该处置应由「运维工程师」执行。证据链：机房A —(部署)→ 边缘服务器 —(出现症状)→ 过热告警 —(由…引起)→ 散热不良 —(处置措施)→ 清理风道 —(执行角色)→ 运维工程师。",
+    "suggestions": [],
+    "candidates": [
+     {
+      "answer": "运维工程师",
+      "hops": 5,
+      "path": [
+       "机房A",
+       "边缘服务器",
+       "过热告警",
+       "散热不良",
+       "清理风道",
+       "运维工程师"
+      ],
+      "rels": [
+       "部署",
+       "出现症状",
+       "由…引起",
+       "处置措施",
+       "执行角色"
+      ]
+     },
+     {
+      "answer": "运维工程师",
+      "hops": 5,
+      "path": [
+       "机房A",
+       "边缘服务器",
+       "过热告警",
+       "散热不良",
+       "重涂导热硅脂",
+       "运维工程师"
+      ],
+      "rels": [
+       "部署",
+       "出现症状",
+       "由…引起",
+       "处置措施",
+       "执行角色"
+      ]
+     },
+     {
+      "answer": "运维工程师",
+      "hops": 5,
+      "path": [
+       "机房A",
+       "边缘服务器",
+       "过热告警",
+       "高温环境",
+       "加装机房空调",
+       "运维工程师"
+      ],
+      "rels": [
+       "部署",
+       "出现症状",
+       "由…引起",
+       "处置措施",
+       "执行角色"
+      ]
+     },
+     {
+      "answer": "运维工程师",
+      "hops": 5,
+      "path": [
+       "机房A",
+       "边缘服务器",
+       "设备高温",
+       "散热不良",
+       "清理风道",
+       "运维工程师"
+      ],
+      "rels": [
+       "部署",
+       "出现症状",
+       "由…引起",
+       "处置措施",
+       "执行角色"
+      ]
+     }
+    ],
+    "confidence": 1.0,
+    "gold": [
+     "运维工程师"
+    ],
+    "hit": true,
+    "reflections": [],
+    "steps": [
+     {
+      "step": "查询解析",
+      "ms": 0.059,
+      "detail": {
+       "mentions": [
+        {
+         "id": "env_room",
+         "name": "机房A",
+         "type": "环境"
+        },
+        {
+         "id": "dev_edge",
+         "name": "边缘服务器",
+         "type": "设备"
+        }
+       ],
+       "head": "env_room",
+       "head_name": "机房A",
+       "target_type": "角色",
+       "allow_last": [
+        "executedBy"
+       ],
+       "keywords": [
+        "谁"
+       ],
+       "max_hops": 5,
+       "pivot": null,
+       "pivot_name": null
+      }
+     },
+     {
+      "step": "路径搜索",
+      "ms": 0.101,
+      "detail": {
+       "algo": "广度优先 BFS",
+       "expanded": 73,
+       "hops": 5,
+       "success": true,
+       "segmented": false
+      }
+     },
+     {
+      "step": "路径校验",
+      "ms": 0.119,
+      "detail": {
+       "ok": true,
+       "problems": [],
+       "edges": 5
+      }
+     },
+     {
+      "step": "生成解释",
+      "ms": 0.4,
+      "detail": {
+       "chars": 93
+      }
+     }
+    ],
+    "total_ms": 7.89
+   }
+  },
+  {
+   "qid": "Q02",
+   "question": "智能巡检终端无法充电，应采取哪些处置措施？",
+   "astar": {
+    "ok": true,
+    "question": "智能巡检终端无法充电，应采取哪些处置措施？",
+    "parsed": {
+     "mentions": [
+      {
+       "id": "dev_terminal",
+       "name": "智能巡检终端",
+       "type": "设备"
+      },
+      {
+       "id": "sym_nocharge",
+       "name": "无法充电",
+       "type": "症状"
+      }
+     ],
+     "head": "dev_terminal",
+     "head_name": "智能巡检终端",
+     "target_type": "措施",
+     "allow_last": [
+      "fixedBy"
+     ],
+     "keywords": [
+      "措施"
+     ],
+     "max_hops": 4,
+     "pivot": "sym_nocharge",
+     "pivot_name": "无法充电"
+    },
+    "strategy": "A*（学习型启发）",
+    "result": {
+     "success": true,
+     "hops": 3,
+     "expanded": 6,
+     "time_ms": 0.083,
+     "nodes": [
+      "dev_terminal",
+      "sym_nocharge",
+      "cause_power_aging",
+      "fix_replace_power"
+     ],
+     "rels": [
+      "shows",
+      "causedBy",
+      "fixedBy"
+     ],
+     "node_names": [
+      "智能巡检终端",
+      "无法充电",
+      "电源模块老化",
+      "更换电源模块"
+     ],
+     "rel_names": [
+      "出现症状",
+      "由…引起",
+      "处置措施"
+     ],
+     "answer": "更换电源模块",
+     "answer_id": "fix_replace_power"
+    },
+    "order": [
+     {
+      "id": "dev_terminal",
+      "name": "智能巡检终端",
+      "type": "设备"
+     },
+     {
+      "id": "sym_nocharge",
+      "name": "无法充电",
+      "type": "症状"
+     },
+     {
+      "id": "sym_nocharge",
+      "name": "无法充电",
+      "type": "症状"
+     },
+     {
+      "id": "cause_contact",
+      "name": "接口接触不良",
+      "type": "原因"
+     },
+     {
+      "id": "cause_power_aging",
+      "name": "电源模块老化",
+      "type": "原因"
+     },
+     {
+      "id": "fix_replace_power",
+      "name": "更换电源模块",
+      "type": "措施"
+     }
+    ],
+    "verify": {
+     "ok": true,
+     "problems": [],
+     "edges": 3
+    },
+    "explanation": "建议采取的处置措施是「更换电源模块」。证据链：智能巡检终端 —(出现症状)→ 无法充电 —(由…引起)→ 电源模块老化 —(处置措施)→ 更换电源模块。",
+    "suggestions": [
+     "所需备件：电源模块备件",
+     "执行角色：运维工程师"
+    ],
+    "candidates": [
+     {
+      "answer": "紧固接口",
+      "hops": 3,
+      "path": [
+       "智能巡检终端",
+       "无法充电",
+       "接口接触不良",
+       "紧固接口"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起",
+       "处置措施"
+      ]
+     },
+     {
+      "answer": "更换电源模块",
+      "hops": 3,
+      "path": [
+       "智能巡检终端",
+       "无法充电",
+       "电源模块老化",
+       "更换电源模块"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起",
+       "处置措施"
+      ]
+     }
+    ],
+    "confidence": 0.5449,
+    "gold": [
+     "加装机房空调",
+     "重涂导热硅脂",
+     "清理风道",
+     "紧固接口",
+     "更换电源模块"
+    ],
+    "hit": true,
+    "reflections": [],
+    "steps": [
+     {
+      "step": "查询解析",
+      "ms": 0.044,
+      "detail": {
+       "mentions": [
+        {
+         "id": "dev_terminal",
+         "name": "智能巡检终端",
+         "type": "设备"
+        },
+        {
+         "id": "sym_nocharge",
+         "name": "无法充电",
+         "type": "症状"
+        }
+       ],
+       "head": "dev_terminal",
+       "head_name": "智能巡检终端",
+       "target_type": "措施",
+       "allow_last": [
+        "fixedBy"
+       ],
+       "keywords": [
+        "措施"
+       ],
+       "max_hops": 4,
+       "pivot": "sym_nocharge",
+       "pivot_name": "无法充电"
+      }
+     },
+     {
+      "step": "路径搜索",
+      "ms": 0.145,
+      "detail": {
+       "algo": "A*（学习型启发）",
+       "expanded": 6,
+       "hops": 3,
+       "success": true,
+       "segmented": true
+      }
+     },
+     {
+      "step": "路径校验",
+      "ms": 0.078,
+      "detail": {
+       "ok": true,
+       "problems": [],
+       "edges": 3
+      }
+     },
+     {
+      "step": "生成解释",
+      "ms": 0.4,
+      "detail": {
+       "chars": 76
+      }
+     }
+    ],
+    "total_ms": 3.74
+   },
+   "mcts": {
+    "ok": true,
+    "question": "智能巡检终端无法充电，应采取哪些处置措施？",
+    "parsed": {
+     "mentions": [
+      {
+       "id": "dev_terminal",
+       "name": "智能巡检终端",
+       "type": "设备"
+      },
+      {
+       "id": "sym_nocharge",
+       "name": "无法充电",
+       "type": "症状"
+      }
+     ],
+     "head": "dev_terminal",
+     "head_name": "智能巡检终端",
+     "target_type": "措施",
+     "allow_last": [
+      "fixedBy"
+     ],
+     "keywords": [
+      "措施"
+     ],
+     "max_hops": 4,
+     "pivot": "sym_nocharge",
+     "pivot_name": "无法充电"
+    },
+    "strategy": "蒙特卡洛树搜索 MCTS",
+    "result": {
+     "success": true,
+     "hops": 3,
+     "expanded": 49,
+     "time_ms": 2.043,
+     "nodes": [
+      "dev_terminal",
+      "sym_nocharge",
+      "cause_contact",
+      "fix_tighten"
+     ],
+     "rels": [
+      "shows",
+      "causedBy",
+      "fixedBy"
+     ],
+     "node_names": [
+      "智能巡检终端",
+      "无法充电",
+      "接口接触不良",
+      "紧固接口"
+     ],
+     "rel_names": [
+      "出现症状",
+      "由…引起",
+      "处置措施"
+     ],
+     "answer": "紧固接口",
+     "answer_id": "fix_tighten"
+    },
+    "order": [
+     {
+      "id": "dev_terminal",
+      "name": "智能巡检终端",
+      "type": "设备"
+     },
+     {
+      "id": "sym_nocharge",
+      "name": "无法充电",
+      "type": "症状"
+     }
+    ],
+    "verify": {
+     "ok": true,
+     "problems": [],
+     "edges": 3
+    },
+    "explanation": "建议采取的处置措施是「紧固接口」。证据链：智能巡检终端 —(出现症状)→ 无法充电 —(由…引起)→ 接口接触不良 —(处置措施)→ 紧固接口。",
+    "suggestions": [
+     "执行角色：运维工程师"
+    ],
+    "candidates": [
+     {
+      "answer": "紧固接口",
+      "hops": 3,
+      "path": [
+       "智能巡检终端",
+       "无法充电",
+       "接口接触不良",
+       "紧固接口"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起",
+       "处置措施"
+      ]
+     },
+     {
+      "answer": "更换电源模块",
+      "hops": 3,
+      "path": [
+       "智能巡检终端",
+       "无法充电",
+       "电源模块老化",
+       "更换电源模块"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起",
+       "处置措施"
+      ]
+     }
+    ],
+    "confidence": 0.5044,
+    "gold": [
+     "加装机房空调",
+     "重涂导热硅脂",
+     "清理风道",
+     "紧固接口",
+     "更换电源模块"
+    ],
+    "hit": true,
+    "reflections": [],
+    "steps": [
+     {
+      "step": "查询解析",
+      "ms": 0.037,
+      "detail": {
+       "mentions": [
+        {
+         "id": "dev_terminal",
+         "name": "智能巡检终端",
+         "type": "设备"
+        },
+        {
+         "id": "sym_nocharge",
+         "name": "无法充电",
+         "type": "症状"
+        }
+       ],
+       "head": "dev_terminal",
+       "head_name": "智能巡检终端",
+       "target_type": "措施",
+       "allow_last": [
+        "fixedBy"
+       ],
+       "keywords": [
+        "措施"
+       ],
+       "max_hops": 4,
+       "pivot": "sym_nocharge",
+       "pivot_name": "无法充电"
+      }
+     },
+     {
+      "step": "路径搜索",
+      "ms": 2.144,
+      "detail": {
+       "algo": "蒙特卡洛树搜索 MCTS",
+       "expanded": 49,
+       "hops": 3,
+       "success": true,
+       "segmented": true
+      }
+     },
+     {
+      "step": "路径校验",
+      "ms": 0.053,
+      "detail": {
+       "ok": true,
+       "problems": [],
+       "edges": 3
+      }
+     },
+     {
+      "step": "生成解释",
+      "ms": 0.4,
+      "detail": {
+       "chars": 72
+      }
+     }
+    ],
+    "total_ms": 4.78
+   },
+   "bfs": {
+    "ok": true,
+    "question": "智能巡检终端无法充电，应采取哪些处置措施？",
+    "parsed": {
+     "mentions": [
+      {
+       "id": "dev_terminal",
+       "name": "智能巡检终端",
+       "type": "设备"
+      },
+      {
+       "id": "sym_nocharge",
+       "name": "无法充电",
+       "type": "症状"
+      }
+     ],
+     "head": "dev_terminal",
+     "head_name": "智能巡检终端",
+     "target_type": "措施",
+     "allow_last": [
+      "fixedBy"
+     ],
+     "keywords": [
+      "措施"
+     ],
+     "max_hops": 4,
+     "pivot": "sym_nocharge",
+     "pivot_name": "无法充电"
+    },
+    "strategy": "广度优先 BFS",
+    "result": {
+     "success": true,
+     "hops": 3,
+     "expanded": 10,
+     "time_ms": 0.015,
+     "nodes": [
+      "dev_terminal",
+      "sym_nocharge",
+      "cause_contact",
+      "fix_tighten"
+     ],
+     "rels": [
+      "shows",
+      "causedBy",
+      "fixedBy"
+     ],
+     "node_names": [
+      "智能巡检终端",
+      "无法充电",
+      "接口接触不良",
+      "紧固接口"
+     ],
+     "rel_names": [
+      "出现症状",
+      "由…引起",
+      "处置措施"
+     ],
+     "answer": "紧固接口",
+     "answer_id": "fix_tighten"
+    },
+    "order": [
+     {
+      "id": "dev_terminal",
+      "name": "智能巡检终端",
+      "type": "设备"
+     },
+     {
+      "id": "sym_nocharge",
+      "name": "无法充电",
+      "type": "症状"
+     },
+     {
+      "id": "sym_nocharge",
+      "name": "无法充电",
+      "type": "症状"
+     },
+     {
+      "id": "cause_contact",
+      "name": "接口接触不良",
+      "type": "原因"
+     },
+     {
+      "id": "cause_power_aging",
+      "name": "电源模块老化",
+      "type": "原因"
+     },
+     {
+      "id": "sym_slowcharge",
+      "name": "充电缓慢",
+      "type": "症状"
+     },
+     {
+      "id": "doc_sop",
+      "name": "现场处置SOP",
+      "type": "文档"
+     },
+     {
+      "id": "part_charger",
+      "name": "充电接口",
+      "type": "部件"
+     },
+     {
+      "id": "dev_terminal",
+      "name": "智能巡检终端",
+      "type": "设备"
+     },
+     {
+      "id": "fix_tighten",
+      "name": "紧固接口",
+      "type": "措施"
+     }
+    ],
+    "verify": {
+     "ok": true,
+     "problems": [],
+     "edges": 3
+    },
+    "explanation": "建议采取的处置措施是「紧固接口」。证据链：智能巡检终端 —(出现症状)→ 无法充电 —(由…引起)→ 接口接触不良 —(处置措施)→ 紧固接口。",
+    "suggestions": [
+     "执行角色：运维工程师"
+    ],
+    "candidates": [
+     {
+      "answer": "紧固接口",
+      "hops": 3,
+      "path": [
+       "智能巡检终端",
+       "无法充电",
+       "接口接触不良",
+       "紧固接口"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起",
+       "处置措施"
+      ]
+     },
+     {
+      "answer": "更换电源模块",
+      "hops": 3,
+      "path": [
+       "智能巡检终端",
+       "无法充电",
+       "电源模块老化",
+       "更换电源模块"
+      ],
+      "rels": [
+       "出现症状",
+       "由…引起",
+       "处置措施"
+      ]
+     }
+    ],
+    "confidence": 0.5044,
+    "gold": [
+     "加装机房空调",
+     "重涂导热硅脂",
+     "清理风道",
+     "紧固接口",
+     "更换电源模块"
+    ],
+    "hit": true,
+    "reflections": [],
+    "steps": [
+     {
+      "step": "查询解析",
+      "ms": 0.043,
+      "detail": {
+       "mentions": [
+        {
+         "id": "dev_terminal",
+         "name": "智能巡检终端",
+         "type": "设备"
+        },
+        {
+         "id": "sym_nocharge",
+         "name": "无法充电",
+         "type": "症状"
+        }
+       ],
+       "head": "dev_terminal",
+       "head_name": "智能巡检终端",
+       "target_type": "措施",
+       "allow_last": [
+        "fixedBy"
+       ],
+       "keywords": [
+        "措施"
+       ],
+       "max_hops": 4,
+       "pivot": "sym_nocharge",
+       "pivot_name": "无法充电"
+      }
+     },
+     {
+      "step": "路径搜索",
+      "ms": 0.074,
+      "detail": {
+       "algo": "广度优先 BFS",
+       "expanded": 10,
+       "hops": 3,
+       "success": true,
+       "segmented": true
+      }
+     },
+     {
+      "step": "路径校验",
+      "ms": 0.076,
+      "detail": {
+       "ok": true,
+       "problems": [],
+       "edges": 3
+      }
+     },
+     {
+      "step": "生成解释",
+      "ms": 0.4,
+      "detail": {
+       "chars": 72
+      }
+     }
+    ],
+    "total_ms": 3.27
+   }
+  }
+ ],
+ "reflect_demo": {
+  "ok": true,
+  "question": "机房A 的服务器出现过热告警，应该由谁处理？",
+  "parsed": {
+   "mentions": [
+    {
+     "id": "env_room",
+     "name": "机房A",
+     "type": "环境"
+    },
+    {
+     "id": "sym_alert",
+     "name": "过热告警",
+     "type": "症状"
+    }
+   ],
+   "head": "env_room",
+   "head_name": "机房A",
+   "target_type": "角色",
+   "allow_last": [
+    "executedBy"
+   ],
+   "keywords": [
+    "谁"
+   ],
+   "max_hops": 5,
+   "pivot": "sym_alert",
+   "pivot_name": "过热告警"
+  },
+  "strategy": "广度优先 BFS",
+  "result": {
+   "success": true,
+   "hops": 5,
+   "expanded": 73,
+   "time_ms": 0.062,
+   "nodes": [
+    "env_room",
+    "dev_edge",
+    "sym_alert",
+    "cause_poorcool",
+    "fix_clean_duct",
+    "role_engineer"
+   ],
+   "rels": [
+    "deploys",
+    "shows",
+    "causedBy",
+    "fixedBy",
+    "executedBy"
+   ],
+   "node_names": [
+    "机房A",
+    "边缘服务器",
+    "过热告警",
+    "散热不良",
+    "清理风道",
+    "运维工程师"
+   ],
+   "rel_names": [
+    "部署",
+    "出现症状",
+    "由…引起",
+    "处置措施",
+    "执行角色"
+   ],
+   "answer": "运维工程师",
+   "answer_id": "role_engineer"
+  },
+  "order": [
+   {
+    "id": "env_room",
+    "name": "机房A",
+    "type": "环境"
+   },
+   {
+    "id": "dev_edge",
+    "name": "边缘服务器",
+    "type": "设备"
+   },
+   {
+    "id": "dev_gateway",
+    "name": "工业网关",
+    "type": "设备"
+   },
+   {
+    "id": "part_fan",
+    "name": "散热风扇",
+    "type": "部件"
+   },
+   {
+    "id": "part_power",
+    "name": "电源模块",
+    "type": "部件"
+   },
+   {
+    "id": "part_mainboard",
+    "name": "主板",
+    "type": "部件"
+   },
+   {
+    "id": "part_storage",
+    "name": "存储芯片",
+    "type": "部件"
+   },
+   {
+    "id": "part_heatsink",
+    "name": "散热模组",
+    "type": "部件"
+   },
+   {
+    "id": "sym_alert",
+    "name": "过热告警",
+    "type": "症状"
+   },
+   {
+    "id": "sym_hot",
+    "name": "设备高温",
+    "type": "症状"
+   },
+   {
+    "id": "role_remote",
+    "name": "远程监控平台",
+    "type": "系统"
+   },
+   {
+    "id": "tk_heat",
+    "name": "高温工单集群",
+    "type": "工单"
+   },
+   {
+    "id": "part_comm",
+    "name": "通信模组",
+    "type": "部件"
+   },
+   {
+    "id": "part_firmware",
+    "name": "固件",
+    "type": "部件"
+   },
+   {
+    "id": "tk_offline",
+    "name": "批量离线工单",
+    "type": "工单"
+   },
+   {
+    "id": "sym_fanstop",
+    "name": "风扇停转",
+    "type": "症状"
+   },
+   {
+    "id": "sym_noise",
+    "name": "运行异响",
+    "type": "症状"
+   },
+   {
+    "id": "ven_b",
+    "name": "厂商B",
+    "type": "厂商"
+   },
+   {
+    "id": "dev_terminal",
+    "name": "智能巡检终端",
+    "type": "设备"
+   },
+   {
+    "id": "dev_robot",
+    "name": "巡检机器人",
+    "type": "设备"
+   },
+   {
+    "id": "sym_powerfail",
+    "name": "无法开机",
+    "type": "症状"
+   },
+   {
+    "id": "sym_reboot",
+    "name": "频繁重启",
+    "type": "症状"
+   },
+   {
+    "id": "ven_a",
+    "name": "厂商A",
+    "type": "厂商"
+   },
+   {
+    "id": "dev_ap",
+    "name": "无线接入点",
+    "type": "设备"
+   },
+   {
+    "id": "sym_flicker",
+    "name": "屏幕闪烁",
+    "type": "症状"
+   },
+   {
+    "id": "sym_dataloss",
+    "name": "数据丢失",
+    "type": "症状"
+   },
+   {
+    "id": "dev_camera",
+    "name": "智能摄像头",
+    "type": "设备"
+   },
+   {
+    "id": "cause_poorcool",
+    "name": "散热不良",
+    "type": "原因"
+   },
+   {
+    "id": "cause_high_temp_env",
+    "name": "高温环境",
+    "type": "原因"
+   },
+   {
+    "id": "doc_thermal",
+    "name": "散热设计白皮书",
+    "type": "文档"
+   },
+   {
+    "id": "cause_dust",
+    "name": "灰尘堆积",
+    "type": "原因"
+   },
+   {
+    "id": "doc_sop",
+    "name": "现场处置SOP",
+    "type": "文档"
+   },
+   {
+    "id": "fix_upgrade_fw",
+    "name": "升级固件",
+    "type": "措施"
+   },
+   {
+    "id": "sym_offline",
+    "name": "通信中断",
+    "type": "症状"
+   },
+   {
+    "id": "ven_c",
+    "name": "厂商C",
+    "type": "厂商"
+   },
+   {
+    "id": "dev_meter",
+    "name": "智能电表",
+    "type": "设备"
+   },
+   {
+    "id": "cause_bearing",
+    "name": "风扇轴承磨损",
+    "type": "原因"
+   },
+   {
+    "id": "doc_fan",
+    "name": "风扇维护手册",
+    "type": "文档"
+   },
+   {
+    "id": "part_battery",
+    "name": "锂电池组",
+    "type": "部件"
+   },
+   {
+    "id": "part_charger",
+    "name": "充电接口",
+    "type": "部件"
+   },
+   {
+    "id": "part_sensor",
+    "name": "温湿度传感器",
+    "type": "部件"
+   },
+   {
+    "id": "sym_nocharge",
+    "name": "无法充电",
+    "type": "症状"
+   },
+   {
+    "id": "env_workshop",
+    "name": "生产车间",
+    "type": "环境"
+   },
+   {
+    "id": "tk_battery",
+    "name": "电池召回工单",
+    "type": "工单"
+   },
+   {
+    "id": "env_outdoor",
+    "name": "户外机柜",
+    "type": "环境"
+   },
+   {
+    "id": "tk_reboot",
+    "name": "重启问题工单",
+    "type": "工单"
+   },
+   {
+    "id": "cause_power_aging",
+    "name": "电源模块老化",
+    "type": "原因"
+   },
+   {
+    "id": "cause_overcharge",
+    "name": "过充",
+    "type": "原因"
+   },
+   {
+    "id": "cause_memleak",
+    "name": "内存泄漏",
+    "type": "原因"
+   },
+   {
+    "id": "cause_firmware",
+    "name": "固件缺陷",
+    "type": "原因"
+   },
+   {
+    "id": "cause_voltage",
+    "name": "电压不稳",
+    "type": "原因"
+   },
+   {
+    "id": "doc_fw",
+    "name": "固件发布说明",
+    "type": "文档"
+   },
+   {
+    "id": "cause_contact",
+    "name": "接口接触不良",
+    "type": "原因"
+   },
+   {
+    "id": "doc_power",
+    "name": "电源选型指南",
+    "type": "文档"
+   },
+   {
+    "id": "doc_storage",
+    "name": "存储可靠性报告",
+    "type": "文档"
+   },
+   {
+    "id": "tk_dataloss",
+    "name": "数据丢失案例",
+    "type": "工单"
+   },
+   {
+    "id": "fix_clean_duct",
+    "name": "清理风道",
+    "type": "措施"
+   },
+   {
+    "id": "fix_paste",
+    "name": "重涂导热硅脂",
+    "type": "措施"
+   },
+   {
+    "id": "fix_aircon",
+    "name": "加装机房空调",
+    "type": "措施"
+   },
+   {
+    "id": "role_ticket",
+    "name": "维修工单系统",
+    "type": "系统"
+   },
+   {
+    "id": "cause_emi",
+    "name": "电磁干扰",
+    "type": "原因"
+   },
+   {
+    "id": "doc_net",
+    "name": "通信调试手册",
+    "type": "文档"
+   },
+   {
+    "id": "sym_bulge",
+    "name": "电池鼓包",
+    "type": "症状"
+   },
+   {
+    "id": "tk_power",
+    "name": "电源故障工单",
+    "type": "工单"
+   },
+   {
+    "id": "fix_replace_fan",
+    "name": "更换散热风扇",
+    "type": "措施"
+   },
+   {
+    "id": "sym_slowcharge",
+    "name": "充电缓慢",
+    "type": "症状"
+   },
+   {
+    "id": "doc_sensor",
+    "name": "传感器标定规范",
+    "type": "文档"
+   },
+   {
+    "id": "fix_replace_power",
+    "name": "更换电源模块",
+    "type": "措施"
+   },
+   {
+    "id": "fix_replace_battery",
+    "name": "更换电池组",
+    "type": "措施"
+   },
+   {
+    "id": "fix_stabilizer",
+    "name": "加装稳压器",
+    "type": "措施"
+   },
+   {
+    "id": "fix_tighten",
+    "name": "紧固接口",
+    "type": "措施"
+   },
+   {
+    "id": "sp_fan",
+    "name": "风扇组件",
+    "type": "备件"
+   },
+   {
+    "id": "role_engineer",
+    "name": "运维工程师",
+    "type": "角色"
+   }
+  ],
+  "verify": {
+   "ok": true,
+   "problems": [],
+   "edges": 5
+  },
+  "explanation": "该处置应由「运维工程师」执行。证据链：机房A —(部署)→ 边缘服务器 —(出现症状)→ 过热告警 —(由…引起)→ 散热不良 —(处置措施)→ 清理风道 —(执行角色)→ 运维工程师。",
+  "suggestions": [],
+  "candidates": [
+   {
+    "answer": "运维工程师",
+    "hops": 5,
+    "path": [
+     "机房A",
+     "边缘服务器",
+     "过热告警",
+     "散热不良",
+     "清理风道",
+     "运维工程师"
+    ],
+    "rels": [
+     "部署",
+     "出现症状",
+     "由…引起",
+     "处置措施",
+     "执行角色"
+    ]
+   },
+   {
+    "answer": "运维工程师",
+    "hops": 5,
+    "path": [
+     "机房A",
+     "边缘服务器",
+     "过热告警",
+     "散热不良",
+     "重涂导热硅脂",
+     "运维工程师"
+    ],
+    "rels": [
+     "部署",
+     "出现症状",
+     "由…引起",
+     "处置措施",
+     "执行角色"
+    ]
+   },
+   {
+    "answer": "运维工程师",
+    "hops": 5,
+    "path": [
+     "机房A",
+     "边缘服务器",
+     "过热告警",
+     "高温环境",
+     "加装机房空调",
+     "运维工程师"
+    ],
+    "rels": [
+     "部署",
+     "出现症状",
+     "由…引起",
+     "处置措施",
+     "执行角色"
+    ]
+   },
+   {
+    "answer": "运维工程师",
+    "hops": 5,
+    "path": [
+     "机房A",
+     "边缘服务器",
+     "过热告警",
+     "散热不良",
+     "清理风道",
+     "运维工程师"
+    ],
+    "rels": [
+     "部署于",
+     "出现症状",
+     "由…引起",
+     "处置措施",
+     "执行角色"
+    ]
+   }
+  ],
+  "confidence": 1.0,
+  "gold": [
+   "运维工程师"
+  ],
+  "hit": true,
+  "reflections": [
+   "主策略 深度优先 DFS 未找到路径，回退到 BFS 复核是否为搜索策略问题。",
+   "放宽跳数上限 3 → 5 后重新规划。"
+  ],
+  "steps": [
+   {
+    "step": "查询解析",
+    "ms": 0.051,
+    "detail": {
+     "mentions": [
+      {
+       "id": "env_room",
+       "name": "机房A",
+       "type": "环境"
+      },
+      {
+       "id": "sym_alert",
+       "name": "过热告警",
+       "type": "症状"
+      }
+     ],
+     "head": "env_room",
+     "head_name": "机房A",
+     "target_type": "角色",
+     "allow_last": [
+      "executedBy"
+     ],
+     "keywords": [
+      "谁"
+     ],
+     "max_hops": 5,
+     "pivot": "sym_alert",
+     "pivot_name": "过热告警"
+    }
+   },
+   {
+    "step": "路径搜索",
+    "ms": 0.081,
+    "detail": {
+     "algo": "深度优先 DFS",
+     "expanded": 27,
+     "hops": null,
+     "success": false,
+     "segmented": false
+    }
+   },
+   {
+    "step": "反思-策略回退",
+    "ms": 0.034,
+    "detail": {
+     "algo": "广度优先 BFS",
+     "success": false,
+     "hops": null
+    }
+   },
+   {
+    "step": "反思-放宽约束",
+    "ms": 0.075,
+    "detail": {
+     "success": true,
+     "hops": 5
+    }
+   },
+   {
+    "step": "路径校验",
+    "ms": 0.114,
+    "detail": {
+     "ok": true,
+     "problems": [],
+     "edges": 5
+    }
+   },
+   {
+    "step": "生成解释",
+    "ms": 0.4,
+    "detail": {
+     "chars": 93
+    }
+   }
+  ],
+  "total_ms": 7.34,
+  "trigger_qid": "live-budget3"
+ },
+ "no_answer_demo": {
+  "ok": false,
+  "question": "风扇维护手册需要哪些备件？",
+  "parsed": {
+   "mentions": [
+    {
+     "id": "doc_fan",
+     "name": "风扇维护手册",
+     "type": "文档"
+    }
+   ],
+   "head": "doc_fan",
+   "head_name": "风扇维护手册",
+   "target_type": "备件",
+   "allow_last": [
+    "needsPart"
+   ],
+   "keywords": [
+    "备件"
+   ],
+   "max_hops": 5,
+   "pivot": null,
+   "pivot_name": null
+  },
+  "strategy": "广度优先 BFS",
+  "result": {
+   "success": false,
+   "hops": null,
+   "expanded": 1,
+   "time_ms": 0.002,
+   "nodes": [],
+   "rels": [],
+   "node_names": [],
+   "rel_names": [],
+   "answer": null,
+   "answer_id": null
+  },
+  "order": [
+   {
+    "id": "doc_fan",
+    "name": "风扇维护手册",
+    "type": "文档"
+   }
+  ],
+  "verify": {
+   "ok": false,
+   "reason": "未找到满足约束的路径"
+  },
+  "explanation": "在 7 跳以内未找到满足「备件 类答案」的路径，已按反思策略放宽约束重试。",
+  "suggestions": [],
+  "candidates": [],
+  "confidence": 0.6,
+  "gold": [],
+  "hit": false,
+  "reflections": [
+   "主策略 A*（学习型启发） 未找到路径，回退到 BFS 复核是否为搜索策略问题。",
+   "放宽跳数上限 5 → 7 后重新规划。"
+  ],
+  "steps": [
+   {
+    "step": "查询解析",
+    "ms": 0.073,
+    "detail": {
+     "mentions": [
+      {
+       "id": "doc_fan",
+       "name": "风扇维护手册",
+       "type": "文档"
+      }
+     ],
+     "head": "doc_fan",
+     "head_name": "风扇维护手册",
+     "target_type": "备件",
+     "allow_last": [
+      "needsPart"
+     ],
+     "keywords": [
+      "备件"
+     ],
+     "max_hops": 5,
+     "pivot": null,
+     "pivot_name": null
+    }
+   },
+   {
+    "step": "路径搜索",
+    "ms": 0.025,
+    "detail": {
+     "algo": "A*（学习型启发）",
+     "expanded": 1,
+     "hops": null,
+     "success": false,
+     "segmented": false
+    }
+   },
+   {
+    "step": "反思-策略回退",
+    "ms": 0.015,
+    "detail": {
+     "algo": "广度优先 BFS",
+     "success": false,
+     "hops": null
+    }
+   },
+   {
+    "step": "反思-放宽约束",
+    "ms": 0.01,
+    "detail": {
+     "success": false,
+     "hops": null
+    }
+   },
+   {
+    "step": "路径校验",
+    "ms": 0.001,
+    "detail": {
+     "ok": false,
+     "reason": "未找到满足约束的路径"
+    }
+   },
+   {
+    "step": "生成解释",
+    "ms": 0.4,
+    "detail": {
+     "chars": 37
+    }
+   }
+  ],
+  "total_ms": 0.19,
+  "trigger_qid": "live-nopath"
+ },
+ "baseline_weights": [
+  2.6,
+  1.8,
+  1.2,
+  1.0,
+  -0.6,
+  -0.9
+ ]
+}

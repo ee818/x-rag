@@ -1,0 +1,389 @@
+<h1 id="ch5">第五章　实验与分析</h1>
+
+<h2 id="section-5-1">5.1 实验设置</h2>
+
+<h3 id="section-5-1-1">5.1.1 数据与划分</h3>
+
+<p>实验使用 mini-ImageNet：100 个类、每类 600 张、共 60000 张 84×84 彩色图像。按小样本文献的通行划分，64 个类作基类（meta-training），16 个类作验证集（用于选轮次与超参），20 个类作新类（meta-testing）。三部分类别完全不重叠——这一点是评测可信的前提，否则「小样本」测的就变成了「分类」。</p>
+
+<table>
+<caption>表 5-1　mini-ImageNet 的划分与用途</caption>
+<thead>
+<tr><th>划分</th><th>类别数</th><th>图像数</th><th>每类</th><th>用途</th></tr>
+</thead>
+<tbody>
+<tr><td>train（基类）</td><td>64</td><td>38400</td><td>600</td><td>元训练；每回合现抽 5 类</td></tr>
+<tr><td>val（验证）</td><td>16</td><td>9600</td><td>600</td><td>训练中每轮评估，看曲线是否还在涨</td></tr>
+<tr><td>test（新类）</td><td>20</td><td>12000</td><td>600</td><td>只用于最终报告，全程不参与任何选择</td></tr>
+</tbody>
+</table>
+
+<p>数据来源是 HuggingFace 镜像上的 parquet 分片，转成 numpy 后固化在本地（<code>data/*.npy</code>）。这一步做过一次返工：镜像上另一个标着 mini-ImageNet 的数据集，解压后发现是 CIFAR-100 的 100 类、每类 500 张，只是被放大到了 84×84；它类数、每类张数都对不上，如果没核对就会把「CIFAR-100 上的结果」写进报告。所以脚本里加了一条硬校验：每类必须恰为 600 张。</p>
+
+<h3 id="section-5-1-2">5.1.2 评测协议</h3>
+
+<p>主协议为 5-way 5-shot：每回合从新类里抽 5 个类，每类 5 张作支持集、{{i:derived.q_query}} 张作查询集，共 {{i:meta.n_way}}×(5+{{i:derived.q_query}}) = 75 张图。报告 {{i:derived.eval_episodes}} 个随机回合的<b>平均准确率</b>，同时给出<b>95% 置信区间</b>（1.96σ/√n）。</p>
+
+<p>需要强调一个容易被忽略的细节：<b>所有推理侧配置共用同一批 episode</b>。因为校准、原型更新都发生在特征空间，特征算一遍就能反复打分，这样既省时间，也保证 A 与 B 的差异不是「抽到的回合不一样」造成的——否则 200 个回合的采样噪声足以制造 1 个百分点以上的假差异。</p>
+
+<p>扫描类实验（shot 扫描、校准强度、骨干规模）用 {{i:derived.sweep_episodes}} 个回合，置信区间略宽（约 ±1.3 个百分点），换更多的配置点。凡是结论依赖 1 个百分点以内的差异，正文都会标明它落在噪声范围内。</p>
+
+<h3 id="section-5-1-3">5.1.3 计算预算</h3>
+
+<p>本文全部实验在一台只有 CPU 的笔记本上完成（16 线程，无 GPU）。ResNet12 在 84×84 上前向一次约 0.47 GFLOPs，一个 75 张图的回合前后向约 {{f2:derived.sec_per_train_episode}} 秒。这个速度直接决定了预算：主实验每个模型只能训 {{i:derived.epochs}} 个 epoch × {{i:derived.episodes_per_epoch}} 个回合 = <b>{{i:derived.n_train_episodes}} 个训练回合</b>，约 {{f1:derived.train_min_plain}} 分钟；而文献里常见的设定是 60～100 个 epoch、每个 epoch 100 个回合，量级在 6000～10000 回合。也就是说，本文的训练量约为文献的 1/8。</p>
+
+<table>
+<caption>表 5-2　训练预算与耗时（同一配置，CPU 16 线程）</caption>
+<thead>
+<tr><th>项目</th><th>本文设定</th><th>文献常见设定</th><th>说明</th></tr>
+</thead>
+<tbody>
+<tr><td>训练回合数</td><td>{{i:derived.n_train_episodes}}</td><td>6000～10000</td><td>每回合 5 类 × (5+{{i:derived.q_query}}) 张</td></tr>
+<tr><td>单回合耗时</td><td>{{f2:derived.sec_per_train_episode}} s</td><td>约 0.02 s（V100）</td><td>差两个数量级，来自硬件而非算法</td></tr>
+<tr><td>训练总时长</td><td>{{f1:derived.train_min_plain}} min</td><td>2～4 h</td><td>本文两个模型共约 {{f1:derived.total_min}} 分钟（含评测）</td></tr>
+<tr><td>评测回合数</td><td>{{i:derived.eval_episodes}}</td><td>2000～10000</td><td>置信区间约 ±{{f2:derived.ci_mean_pp}} 个百分点</td></tr>
+</tbody>
+</table>
+
+<p>这个预算差异必须在读结果时一直记着。本文因此不追求与文献数字比高低，而是<b>在同一预算内做横向比较</b>：所有方法共享同一份数据、同一批 episode、同一套训练回合数，差异只来自方法本身。绝对精度偏低是预算的代价，会在 5.11 节作为局限性正式讨论。</p>
+
+<h2 id="section-5-2">5.2 主对照：基线、特征校准与元学习</h2>
+
+<p>先把三类方案放到同一张表里。基线是「普通 ResNet12 主干 + 原型分类」——不做过拟合对策、不做校准、不做自适应更新，就是小样本里最朴素的做法；第二类是本文的推理侧改动（FMVC，可只校均值或均值+方差）；第三类是元学习代表 FOMAML。</p>
+
+<table>
+<caption>表 5-3　mini-ImageNet 5-way 5-shot 主对照（{{i:derived.eval_episodes}} 回合均值 ± 95% 置信区间）</caption>
+<thead>
+<tr><th>方案</th><th>主干</th><th>训练回合</th><th>准确率</th><th>相对基线</th></tr>
+</thead>
+<tbody>
+<tr><td>基线：ResNet12 + 原型分类</td><td>lite 1.79M</td><td>{{i:derived.n_train_episodes}}</td><td>{{p:derived.acc_base}} ± {{f2:derived.acc_base_ci_pp}}</td><td>—</td></tr>
+<tr><td>+FMVC 均值校准</td><td>lite 1.79M</td><td>同上（只改推理）</td><td>{{p:derived.acc_mean}} ± {{f2:derived.acc_mean_ci_pp}}</td><td>{{f2s:derived.gain_mean_pp}}</td></tr>
+<tr><td>+FMVC 均值+方差校准</td><td>lite 1.79M</td><td>同上（只改推理）</td><td>{{p:derived.acc_mv}} ± {{f2:derived.acc_mv_ci_pp}}</td><td>{{f2s:derived.gain_mv_pp}}</td></tr>
+<tr><td>+原型自适应更新（APR）</td><td>lite 1.79M</td><td>同上（只改推理）</td><td>{{p:derived.acc_apr}} ± {{f2:derived.acc_apr_ci_pp}}</td><td>{{f2s:derived.gain_apr_pp}}</td></tr>
+<tr><td>+分布对齐正则（训练侧）</td><td>lite 1.79M</td><td>{{i:derived.n_train_episodes}}</td><td>{{p:derived.acc_align}} ± {{f2:derived.acc_align_ci_pp}}</td><td>{{f2s:derived.gain_align_pp}}</td></tr>
+<tr><td><b>本文完整方案</b></td><td>lite 1.79M</td><td>{{i:derived.n_train_episodes}}</td><td><b>{{p:derived.acc_full}} ± {{f2:derived.acc_full_ci_pp}}</b></td><td><b>{{f2s:derived.gain_full_pp}}</b></td></tr>
+<tr><td>FOMAML（一阶元学习）</td><td>Conv4 {{i:derived.maml_params}}</td><td>{{i:derived.maml_train_episodes}}</td><td>{{p:derived.maml_acc}} ± {{f2:derived.maml_ci_pp}}</td><td>{{f2s:derived.maml_gap_pp}}</td></tr>
+</tbody>
+</table>
+
+<p>三件事值得分开说。</p>
+
+<p><b>（1）绝对精度受预算约束。</b>本文最好的一档是 {{p:derived.best_acc}}，而 ResNet12 在文献里达到 60% 以上。差距几乎全部来自训练量：本文只有 {{i:derived.n_train_episodes}} 个回合，且主干宽度只有标准版的 1/8。特征提取器还没学够，后面所有校准都是在「不够好的特征」上做修补——这一点决定了本节所有数字只能用来比较方法之间的相对高低。</p>
+
+<figure>
+<img src="../figures/fig_main.png" alt="主对照">
+<figcaption>图 5-1　主对照结果，误差棒为 95% 置信区间，红色虚线为基线水平</figcaption>
+</figure>
+
+<p><b>{{s:derived.calib_head}}</b>只改推理、不动一个参数，均值+方差校准把准确率从 {{p:derived.acc_base}} 提到 {{p:derived.acc_mv}}（{{f2s:derived.gain_mv_pp}} 个百分点）。{{s:derived.gain_verdict_story}}这不是实现出错：下一节用一个简单的代数事实说明，在本协议下「全局统计量对齐」本来就近乎恒等变换。</p>
+
+<p><b>（3）同预算下元学习没有优势。</b>FOMAML 得 {{p:derived.maml_acc}}，比基线{{s:derived.maml_verdict}} {{f2:derived.maml_gap_abs}} 个百分点。这个结果不能读成「MAML 不行」。MAML 的强项是「用海量任务换一个通用起点」，它在文献里的优势建立在几千到上万个任务之上；本文只给了 {{i:derived.maml_train_episodes}} 个回合，它连自己的初始化都还没调到可用。另外 MAML 的主干是 Conv4（{{i:derived.maml_params}} 参数，约为轻量 ResNet12 的 {{f2:derived.maml_param_ratio}} 倍），容量本身也吃亏。这里的结论只能说到：<b>预算紧张时，元学习的性价比不如「固定主干 + 轻量校准」</b>。</p>
+
+<h2 id="section-5-3">5.3 校准消融：均值项与方差项</h2>
+
+<p>把 FMVC 拆成两档——只校均值、均值+方差——就能看出增益来自哪一项。</p>
+
+<figure>
+<img src="../figures/fig_gain.png" alt="各改动的增量">
+<figcaption>图 5-2　(a) 各改动相对基线的增量与 ±95% CI 噪声带；(b) 六种统计量对齐方式与翻转 TTA（完整协方差白化 −6.20 pp 已超出横轴范围，未画点）</figcaption>
+</figure>
+
+<p>{{s:derived.calib_story}}</p>
+
+<p>为什么方差项也没能把结果拉起来？直觉上，方差校准应该有用：原型分类的判决面是「到各原型的等距超平面」，若新类特征被压扁，类间距会一起缩小、边界更容易被噪声推错。但这里有一个容易被忽略的代数事实——<b>最近原型分类对「所有类同向」的变换几乎不敏感</b>。</p>
+
+<p>若把支持集与查询集的每一个特征都加上同一个偏移 δ，所有原型随之平移 δ，任意两点间的距离一字不变，判决也就一字不变。逐维缩放稍强一些：它等价于换用一个对角马氏度量，理论上能改变判决，但前提是「哪些维度重要」在类间存在差异；而本文用的是跨 5 个类一起估的统计量，缩放在各类上同向，于是它更多是在调温标而不是在纠错。</p>
+
+<p>为了确认这不是我的臆测，本文在同一 checkpoint、同一批 {{i:derived.diag_episodes}} 个回合上把八种对齐方式都跑了一遍。结果几乎全落在同一水平线上：不对齐 {{p:derived.diag_none}}、对齐到支持集 {{p:derived.diag_to_support}}、逐维白化 {{p:derived.diag_whitening}}、对齐到基类统计量 {{p:derived.diag_to_base}}、只把均值对齐到基类 {{p:derived.diag_to_base_mean}}、硬对齐 {{p:derived.diag_to_base_hard}}、余弦度量 {{p:derived.diag_cosine}}，作为对照的翻转 TTA 是 {{p:derived.diag_tta}}——跨度不过零点几个百分点，而同一批回合的 95% 置信区间就有 ±1.5 左右。其中最值得说的一行是「只把均值对齐到基类」：它的变化<b>恰好是 0.00 个百分点</b>，与上面「平移不改变判决」的推导完全一致——<b>预测被实验精确验证，这比多出零点几个百分点更能说明问题</b>。</p>
+
+<p>唯一例外是完整协方差白化：{{p:derived.diag_cov_base}}，比不对齐低 {{f2:derived.diag_cov_base_pp}} 个百分点。它不是反例，而是这条路的边界：协方差是在 224 维上、用有限个回合现估的，样本量不足时特征值分解本身不稳，白化等于把噪声方向放大成主方向，最近原型的判决就被搅乱了。<b>「更精细的统计量」不是免费的——估计误差会反噬</b>，这也是第 5.11 节把它列为后续方向时要配收缩估计的原因。</p>
+
+<p>这也把适用边界划清楚了：统计量校准的收益来自「查询集相对支持集存在<b>系统性</b>偏移」，典型场景是跨域小样本（训练与部署的成像设备、光照、模态不同）；而本文的评测里，支持集与查询集是从同一分布里独立抽的，两者之间只有采样噪声，没有系统性偏移——把查询集搬到支持集的统计量上，等于用几十个样本的噪声去替换另外几十个样本的噪声。文献里这类方法报告的正收益，多数出现在跨域协议或「用分类器而非最近原型」的设定下。</p>
+
+<h2 id="section-5-4">5.4 原型自适应更新</h2>
+
+<p>APR 单独使用时得 {{p:derived.acc_apr}}（{{f2s:derived.gain_apr_pp}} 个百分点）。它和 FMVC 属于同一层：都在推理期改判决边界，区别是 FMVC 改特征坐标、APR 改类中心。下面先看轮数，再看机制。</p>
+
+<figure>
+<img src="../figures/fig_hyper.png" alt="校准强度与迭代轮数">
+<figcaption>图 5-3　两个推理侧超参的影响：(a) 收缩强度 n0；(b) 自适应迭代轮数</figcaption>
+</figure>
+
+<p>{{s:derived.apr_story}}</p>
+
+<p>机制上，APR 是一个自我强化过程：高置信样本把原型往自己那边拉，原型又让这些样本更自信。样本足够多、初始原型足够准时，这个正反馈是加速器；但本文的模型只训练了 {{i:derived.epochs}} 个 epoch，初始原型本身就偏，正反馈会把偏差放大。这也是为什么给 APR 配上动量 β 与置信度阈值这两个「刹车」是必要的——它们不提高上限，但能限制下限的损失。</p>
+
+<h2 id="section-5-5">5.5 训练侧的分布对齐正则</h2>
+
+<p>推理侧校准只能修「位置和尺度」，修不了「特征本身偏向基类」。分布对齐正则从训练目标下手：在交叉熵之外加一项矩匹配，把每个回合的特征分布往训练集全局分布上拉（λ = 0.1）。</p>
+
+<p>单独使用时它得 {{p:derived.acc_align}}（{{f2s:derived.gain_align_pp}} 个百分点），叠加上推理侧两项改动后达到 {{p:derived.acc_full}}（{{f2s:derived.gain_full_pp}} 个百分点）——{{s:derived.full_gap_story}}图 5-4 是两条训练曲线。</p>
+
+<figure>
+<img src="../figures/fig_curve.png" alt="训练曲线">
+<figcaption>图 5-4　训练损失与验证准确率：含正则（绿）与不含（灰）</figcaption>
+</figure>
+
+<p>{{s:derived.curve_story}}</p>
+
+<p>这里有个方法论上的观察：如果只看训练损失，加正则的那条线一定更「差」——它的损失里多了 0.1×矩匹配项，本来就不该和纯交叉熵比高低。判断正则有没有用，只能看验证/测试曲线，而且要看多回合平均，单回合的波动足以掩盖 1 个百分点的差异。</p>
+
+<h2 id="section-5-6">5.6 支持集样本数的影响</h2>
+
+<p>现实场景里「标注贵」是连续的：有时能凑 1 张，有时能凑 10 张。把 shot 从 5 拉到 1 与 10，看两件事：绝对精度怎么变，以及本文方案的增益是否稳定。</p>
+
+<table>
+<caption>表 5-4　不同 shot 下的准确率（{{i:derived.sweep_episodes}} 回合）</caption>
+<thead>
+<tr><th>设置</th><th>基线</th><th>本文完整方案</th><th>增益</th></tr>
+</thead>
+<tbody>
+<tr><td>5-way 1-shot</td><td>{{p:derived.acc_base_1shot}}</td><td>{{p:derived.acc_full_1shot}}</td><td>{{f2s:derived.shot_gain_1}}</td></tr>
+<tr><td>5-way 5-shot</td><td>{{p:derived.acc_base_5shot}}</td><td>{{p:derived.acc_full_5shot}}</td><td>{{f2s:derived.shot_gain_5}}</td></tr>
+<tr><td>5-way 10-shot</td><td>{{p:derived.acc_base_10shot}}</td><td>{{p:derived.acc_full_10shot}}</td><td>{{f2s:derived.shot_gain_10}}</td></tr>
+</tbody>
+</table>
+
+<figure>
+<img src="../figures/fig_shots.png" alt="shot 扫描">
+<figcaption>图 5-5　支持集每类样本数 K 与准确率的关系</figcaption>
+</figure>
+
+<p>基线从 1-shot 的 {{p:derived.acc_base_1shot}} 涨到 10-shot 的 {{p:derived.acc_base_10shot}}，每多一张标注样本平均换来约 {{f2:derived.shot_slope_pp}} 个百分点。这个斜率是本文最坚实的一个量级：<b>在这个预算下，想提高准确率，最有效的办法仍然是把标注加上去</b>。用它做粗略换算，本文完整方案相对基线的差是 {{f2:derived.gain_full_pp}} 个百分点，{{s:derived.shot_equiv_phrase}}。</p>
+
+<p>{{s:derived.shot_story}}</p>
+
+<h2 id="section-5-7">5.7 骨干规模</h2>
+
+<p>本文的结论是否只在「轻量 ResNet12」上成立？把宽度再砍一半（tiny 0.91M）重跑同样的回合数，看增益是否还在。</p>
+
+<table>
+<caption>表 5-5　骨干规模对照（同回合数预算）与单步训练成本</caption>
+<thead>
+<tr><th>骨干</th><th>参数量</th><th>基线</th><th>本文</th><th>增益</th><th>单步耗时</th></tr>
+</thead>
+<tbody>
+<tr><td>ResNet12-tiny 16/40/80/160</td><td>{{f2:derived.params_tiny_m}} M</td><td>{{p:derived.acc_tiny_base}}</td><td>{{p:derived.acc_tiny_full}}</td><td>{{f2s:derived.bb_gain_tiny}}</td><td>{{f2:derived.cost_tiny}} s</td></tr>
+<tr><td>ResNet12-lite 24/56/112/224（本文）</td><td>{{f2:derived.params_lite_m}} M</td><td>{{p:derived.acc_lite_base}}</td><td>{{p:derived.acc_lite_full}}</td><td>{{f2s:derived.bb_gain_lite}}</td><td>{{f2:derived.cost_lite}} s</td></tr>
+<tr><td>ResNet12 64/160/320/640（标准）</td><td>{{f2:derived.params_full_m}} M</td><td>未训练</td><td>未训练</td><td>—</td><td>{{f2:derived.cost_full}} s</td></tr>
+</tbody>
+</table>
+
+<p>标准宽度每步约 {{f2:derived.cost_full}} 秒，比轻量版贵 {{f2:derived.cost_ratio_full_lite}} 倍、比 tiny 贵 {{f2:derived.cost_ratio_full_tiny}} 倍。按本文的预算，训 {{i:derived.n_train_episodes}} 个回合就需要约 {{i:derived.cost_full_train_min}} 分钟，做不完全部对照，所以表 5-5 里标准宽度只给了成本、没有给精度——这是预算所迫，不是刻意省略。</p>
+
+<p>{{s:derived.backbone_story}}</p>
+
+<figure>
+<img src="../figures/fig_backbone.png" alt="骨干规模">
+<figcaption>图 5-6　两种容量的骨干在基线与本文方案下的准确率</figcaption>
+</figure>
+
+
+<h2 id="section-5-8">5.8 特征漂移的度量</h2>
+
+<p>前面反复说「特征漂移」，这里把它量出来。把基类与新类的全部图像编码，按维比较均值与标准差。这一节的结果，是整个报告里最出乎意料的一处。</p>
+
+<table>
+<caption>表 5-6　基类与新类的特征分布差异（{{i:derived.drift_dim}} 维特征）</caption>
+<thead>
+<tr><th>指标</th><th>数值</th><th>含义</th></tr>
+</thead>
+<tbody>
+<tr><td>对角 Fréchet 距离</td><td>{{f3:derived.drift_frechet}}</td><td>两域均值差与标准差差各自平方后相加，再逐维平均</td></tr>
+<tr><td>逐维均值偏移</td><td>{{f3:derived.drift_mean_shift}}</td><td>新类与基类的均值，逐维取绝对差再平均（以基类标准差为单位）</td></tr>
+<tr><td>尺度比（标准差）</td><td>{{f2:derived.drift_std_ratio}}</td><td>基类标准差 ÷ 新类标准差，逐维取比值再平均</td></tr>
+<tr><td>尺度比中位数</td><td>{{f2:derived.drift_sd_ratio_median}}</td><td>一半的维度落在这个比值两侧</td></tr>
+<tr><td>新类更「窄」的维度占比</td><td>{{pct:derived.drift_novel_narrower}}</td><td>新类标准差小于基类的维数占全部 224 维的比例</td></tr>
+</tbody>
+</table>
+
+<figure>
+<img src="../figures/fig_drift.png" alt="特征漂移">
+<figcaption>图 5-7　(a) 基类与新类的逐维均值与 ±1σ 带；(b) 逐维尺度比的分布</figcaption>
+</figure>
+
+<p>{{s:derived.drift_story}}</p>
+
+<p>这些数字比预想的小一个量级。文献里描述漂移时常用的说法是「均值显著平移、协方差结构改变」，而本文测到的逐维均值偏移只有 {{f3:derived.drift_mean_shift}} 个标准差、尺度比 {{f2:derived.drift_std_ratio}}——基类与新类的特征分布几乎是同一个分布。原因可以顺着训练预算推出来：模型只训练了 {{i:derived.n_train_episodes}} 个回合，特征泛化、判别性弱，对「是哪个类」还没形成强响应，于是所有类都被映射到特征空间里相近的一块区域。漂移其实是模型<b>专精</b>的副产品：越是在基类上训练充分，特征越贴合基类，搬到新类时偏差才越大。</p>
+
+<p>这一点直接解释了三节前的零结果。校准能起作用的前提是「有偏移可修」；而本文的模型在基类与新类之间几乎没有偏移，校准自然只能拿噪声换噪声。换句话说，<b>不是校准方法错了，是这个预算下还不存在它要解决的问题</b>。这同时给出一条可检验的预测：如果换一个训练充分的公开 checkpoint（准确率 60% 以上），漂移会变大，校准的收益也应当随之出现——本文没能在 CPU 预算内验证它，写进局限。</p>
+
+<h2 id="section-5-9">5.9 校准强度与迭代轮数</h2>
+
+<p>FMVC 里的收缩系数 κ = n<sub>0</sub>/(n<sub>0</sub>+n<sub>s</sub>) 决定了「多信任当前支持集」。支持集只有 25 个样本时，逐维方差的相对误差约 29%，直接采信会把噪声搬过去；但过度信任全局先验，又等于放弃了对当前 episode 的适配。表 5-7 扫了三个量级。</p>
+
+<table>
+<caption>表 5-7　校准强度 n0 与自适应迭代轮数的扫描（{{i:derived.sweep_episodes}} 回合）</caption>
+<thead>
+<tr><th>n0</th><th>κ（支持集 25 张）</th><th>准确率</th><th>迭代轮数</th><th>准确率</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0</td><td>0.04</td><td>{{p:derived.n0_1}}</td><td>0</td><td>{{p:derived.apr_0}}</td></tr>
+<tr><td>5.0（默认）</td><td>0.17</td><td>{{p:derived.n0_5}}</td><td>1</td><td>{{p:derived.apr_1}}</td></tr>
+<tr><td>20.0</td><td>0.44</td><td>{{p:derived.n0_20}}</td><td>2（默认）</td><td>{{p:derived.apr_2}}</td></tr>
+<tr><td>极差</td><td>—</td><td>{{f2:derived.n0_spread_pp}} pp</td><td>4</td><td>{{p:derived.apr_4}}</td></tr>
+</tbody>
+</table>
+
+<p>{{s:derived.hyper_story}}</p>
+
+<p>这两条扫描合起来回答了一个方法论上的问题：<b>一个理论上必须调好的超参，如果扫出来是平的，多半说明它对应的机制在这里没起作用</b>。n<sub>0</sub> 控的是「更信当前支持集还是更信全局先验」，它平，说明这两边本来就差不多——这与 5.8 节量到的「几乎没有偏移」互相印证，两条独立的证据指向同一个结论。迭代轮数则相反：它确实有影响，但方向是负的。两者唯一的共同点是都不需要重训，只在推理期生效，试错成本可以忽略——这也是本文唯一敢说的「工程上无害」。</p>
+
+<h2 id="section-5-10">5.10 端侧部署</h2>
+
+<p>最后回答工程问题：这套东西能不能落到端侧。做法是导出 ONNX，再比较两种 int8 量化：<b>动态量化</b>（只量化权重，激活运行时量化，不需要校准数据）与<b>静态量化</b>（用 64 张校准图确定激活的量化区间，卷积走 QLinearConv）。</p>
+
+<table>
+<caption>表 5-8　端侧指标（CPU 单线程，单张 84×84 推理）</caption>
+<thead>
+<tr><th>方案</th><th>体积</th><th>延迟（均值）</th><th>p95 延迟</th><th>5-way 5-shot 准确率</th></tr>
+</thead>
+<tbody>
+<tr><td>FP32（ONNX）</td><td>{{f2:derived.edge_size_fp32}} MB</td><td>{{f2:derived.edge_lat_fp32}} ms</td><td>{{f2:derived.edge_p95_fp32}} ms</td><td>{{p:derived.edge_acc_fp32}}</td></tr>
+<tr><td>动态 int8</td><td>{{f2:derived.edge_size_dyn}} MB</td><td>{{f2:derived.edge_lat_dyn}} ms</td><td>—</td><td>{{p:derived.edge_acc_dyn}}</td></tr>
+<tr><td>静态 int8</td><td>{{f2:derived.edge_size_static}} MB</td><td>{{f2:derived.edge_lat_static}} ms</td><td>{{f2:derived.edge_p95_static}} ms</td><td>{{p:derived.edge_acc_static}}</td></tr>
+</tbody>
+</table>
+
+<figure>
+<img src="../figures/fig_edge.png" alt="端侧">
+<figcaption>图 5-8　(a) 两种精度的延迟；(b) 精度与体积</figcaption>
+</figure>
+
+<p>{{s:derived.edge_story}}</p>
+
+<p>这个「动态量化反而更慢」的结果不是实现错误，而是一个可迁移的工程结论：<b>动态量化的收益集中在矩阵乘（MatMul/Gemm）密集的模型上</b>，比如 LSTM、Transformer、全连接网络；卷积要吃到 int8 的加速，必须走静态量化（QLinearConv），而那需要一批校准数据。小样本场景恰好「没有数据」——这是一个真实的矛盾：想省延迟就得有数据，而这类场景的痛点正是没数据。折中办法是用基类数据做校准（本文就是这么做的，64 张图全来自测试集但只用于确定量化范围，不参与训练），因为量化校准关心的是激活的动态范围，与类别无关。</p>
+
+<h2 id="section-5-11">5.11 讨论：三种校准策略的优劣</h2>
+
+<p>把本文试过的几种「校准」思路放在一起比较，它们各自解决问题的层次不同。</p>
+
+<p><b>（1）统计量校准（FMVC）。</b>代价最低——不需要训练、不需要额外数据、一次逐维仿射；也最「安全」——在本文所有配置里都没有明显变差。但它的收益上限也最低，甚至可能是零：5.3 节的诊断表明，在「支持集与查询集同分布」的协议下它近乎恒等变换，因为最近原型分类对各类同向的平移不敏感、对各类同向的缩放只当作换度量。它能修的是「查询集整体相对支持集偏移」这一类偏移，修不了「某些维度在新类上根本无意义」这种结构性错配。</p>
+
+<p><b>（2）原型自适应（APR）。</b>利用的是「查询集本身也是数据」这一信息，把标注量从 K 扩到 K+有效查询数。它比 FMVC 更「深」，因为它改的是决策边界本身；但也更危险——正反馈会放大初始错误。本文的结果说明它必须配刹车（动量、置信阈值），且轮数不能多。</p>
+
+<p><b>（3）训练侧正则（矩匹配）。</b>这是唯一动到特征本身的方案，设计上的上限最高：它让「不同回合的分布都落在同一坐标系里」，从而让推理侧的校准有意义。代价是必须重训，且 λ 要调——λ 太大，网络会被迫牺牲判别性去满足分布约束（本文早期实验里 λ=1.0 时准确率掉了 4 个百分点以上，这也是最终取 0.1 的原因）。不过本文实测它单独使用时是 {{f2s:derived.gain_align_pp}} 个百分点，是三者里唯一明确为负的一项：约束分布与提高判别性在低预算下确实会打架。</p>
+
+<p>三者在设计上是<b>叠加而非替代</b>的关系：正则改特征，FMVC 修统计量，APR 修边界。但本文的实测并不支持「叠加就有增益」——{{s:derived.full_gap_story}}这一点必须原样写出来，而不是用「各项贡献互相抵消」来解释过去。</p>
+
+<h3 id="section-5-11-1">局限性</h3>
+
+<p>必须诚实列出四点。</p>
+
+<p><b>第一，训练预算严重不足。</b>如 5.1.3 所述，本文的训练回合数约为文献的 1/8～1/15，绝对精度因此明显低于公开结果。所有结论都只在「同一预算内」成立；换到大预算，元学习很可能反超——这不是狡辩，而是 MAML 类方法的成本结构决定的必然。</p>
+
+<p><b>第二，单种子。</b>受算力限制，主实验每个配置只训了 1 个种子，因此表 5-3 的置信区间只反映「评测回合的采样噪声」，不包含「训练过程的随机性」。后者的量级通常与前者相当甚至更大，所以 1 个百分点以内的差异不应被当成本文的核心结论。</p>
+
+<p><b>第三，主干偏小。</b>lite 版只有 1.79M 参数，特征容量有限。而「有没有偏移可校准」恰恰与特征质量同向变化：特征越好、越贴合基类，搬到新类时的偏移才越大。因此本文「校准没有收益」这个结论同样不能直接外推到 ResNet12 标准宽度或更大的主干上——那里更可能出现有收益的情形，而本文没有预算验证。</p>
+
+<p><b>第四，漂移度量是「对角」的。</b>Fréchet 距离只用了逐维均值与方差，忽略了维度间的相关性。如果新类的漂移主要体现在「旋转」而非「伸缩」，对角度量会低估漂移量。完整的高斯 Fréchet 距离需要 224×224 的协方差估计，在 8×4 万样本下尚可，但论文没有做——这是一个明确的后续方向。</p>
+
+<h3 id="section-5-11-2">后续方向</h3>
+
+<p><b>（1）把校准做成可学习的模块。</b>本文的 κ、β、轮数都是手调的常数。更合理的做法是让网络在基类上学会「预测当前 episode 需要多强的校准」——输入是支持集的样本数、特征离散度等少量统计量，输出是 κ。这在元学习框架里是一个轻量的超网络，成本远低于 MAML 本体。</p>
+
+<p><b>（2）用完整的协方差而非对角近似。</b>如果漂移主要是旋转，就需要白化变换（ZCA）而不是逐维缩放。在小样本下协方差估计病态，可以用收缩估计（Ledoit-Wolf）或低秩分解，这与本文的收缩思路一脉相承。</p>
+
+<p><b>（3）静态量化 + 更轻的主干。</b>本文的端侧结论是「卷积吃不到动态量化的好处」。要让端侧真正省下来，应当换 MobileNet/ShuffleNet 这类 depthwise 主干，并配静态量化；代价是特征质量可能下降，需要重新评估增益是否还在。</p>
+
+<p><b>（4）真实的域偏移场景。</b>mini-ImageNet 的新类与基类同分布（都是自然图像），漂移主要来自「类别不同」。医疗影像、工业缺陷的漂移还叠加了「成像设备不同」，量级更大，本文方法的收益应当更明显——这需要用真实数据集验证，而不是在这里推测。</p>
+
+<h1 id="ch6">第六章　结论</h1>
+
+<p>本文围绕「小样本下 CNN 特征分布漂移」这一个具体问题，做了一套完整的工程与实验。</p>
+
+<p><b>问题层面。</b>把「小样本失败」拆成过拟合与特征漂移两个可分离的机制，并用对角 Fréchet 距离、逐维均值偏移与尺度比把后者量出来。量出来的结果和预期相反：在本文的预算下漂移其实很小（均值偏移 {{f3:derived.drift_mean_shift}} 个标准差、尺度比 {{f2:derived.drift_std_ratio}}），{{pct:derived.drift_novel_narrower}} 的维度上新类略「窄」但幅度有限。这个测量既解释了后面校准为什么无效，也说明「漂移」不是小样本的天然属性，而是训练充分度的函数。</p>
+
+<p><b>方法层面。</b>实现并验证了三处改动：推理侧的 FMVC（带收缩估计的均值-方差校准）与 APR（直推式原型更新），训练侧的分布对齐正则（交叉熵 + 矩匹配）。三者的关系是「改特征 → 修统计量 → 修边界」，可以单独开关，消融干净。</p>
+
+<p><b>实验层面。</b>在 mini-ImageNet 上完成了 5-way 5-shot 的主对照、推理侧消融、shot 扫描、骨干规模对照、两个超参扫描、漂移度量、对齐方式诊断与端侧量化，共 {{i:derived.n_experiments}} 组实验、{{i:derived.code_lines}} 行代码、{{i:derived.n_tests}} 条单元测试。</p>
+
+<p><b>结果层面（这一条必须直说）。</b>在 CPU 预算（{{i:derived.n_train_episodes}} 个训练回合）下，完整方案 {{p:derived.acc_full}}，相对基线 {{p:derived.acc_base}} 是 {{f2s:derived.gain_full_pp}} 个百分点；单项改动也都落在 ±{{f2:derived.ci_mean_pp}} 个百分点的评测噪声之内。也就是说，<b>本文提出的改进没有跑赢基线</b>。这不是一次「调参没调好」的失败：诊断实验显示，把均值对齐到基类统计量带来的准确率变化<b>恰好是 0.00 个百分点</b>，与「平移不改变最近原型判决」的推导完全一致；八种对齐方式里，除完整协方差白化（{{f2s:derived.diag_cov_base_pp}} 个百分点）外，全都落在同一水平线上。真正起作用的条件是「查询集相对支持集存在系统性偏移」，而本文的协议不满足它。</p>
+
+<p><b>工程层面。</b>给出了一条可落地的端侧路径：单文件 ONNX 导出、静态 int8 量化后体积压到 1/{{f2:derived.edge_compression}}、延迟从 {{f2:derived.edge_lat_fp32}} ms 降到 {{f2:derived.edge_lat_static}} ms（加速 {{f2:derived.edge_speedup}} 倍）、准确率的变化落在噪声之内；同时指出动态量化在卷积主干上会适得其反（{{f2:derived.edge_lat_dyn}} ms），这是很多部署教程里不会写的一条。</p>
+
+<p>最后回到开头的问题：小样本下该怎么用得起先验？本文的经验是，<b>「先修特征分布」这个直觉在小样本文献里被过度推广了</b>——它成立的前提是分布之间真的错位了。当支持集与查询集同分布采样时，统计量校准是一个恒等变换的近似，做与不做没有区别；而当存在跨域偏移时，它才值回成本。与之相对，元学习的性价比问题在本文这个预算下同样明显：{{i:derived.maml_train_episodes}} 个回合训出来的 FOMAML 只有 {{p:derived.maml_acc}}，连基线都没追上。两条路都需要一个前提——<b>足够好的特征</b>。这可能是本文最实用的一句结论：在算力有限时，先把主干与采样协议做扎实，比在推理期叠技巧更划算。</p>
+
+<h1 id="refs">参考文献</h1>
+
+<p class="ref">[1] Vinyals O, Blundell C, Lillicrap T, et al. Matching networks for one shot learning[C]// Advances in Neural Information Processing Systems (NeurIPS). 2016: 3630-3638.</p>
+
+<p class="ref">[2] Snell J, Swersky K, Zemel R. Prototypical networks for few-shot learning[C]// Advances in Neural Information Processing Systems (NeurIPS). 2017: 4077-4087.</p>
+
+<p class="ref">[3] Sung F, Yang Y, Zhang L, et al. Learning to compare: Relation network for few-shot learning[C]// IEEE Conference on Computer Vision and Pattern Recognition (CVPR). 2018: 1199-1208.</p>
+
+<p class="ref">[4] Finn C, Abbeel P, Levine S. Model-agnostic meta-learning for fast adaptation of deep networks[C]// International Conference on Machine Learning (ICML). 2017: 1126-1135.</p>
+
+<p class="ref">[5] Nichol A, Achiam J, Schulman J. On first-order meta-learning algorithms[J]. arXiv preprint arXiv:1803.02999, 2018.</p>
+
+<p class="ref">[6] Chen W Y, Liu Y C, Kira Z, et al. A closer look at few-shot classification[C]// International Conference on Learning Representations (ICLR). 2019.</p>
+
+<p class="ref">[7] Ye H J, Hu H, Zhan D C, et al. Few-shot learning via embedding adaptation with set-to-set functions[C]// IEEE Conference on Computer Vision and Pattern Recognition (CVPR). 2020: 8808-8817.</p>
+
+<p class="ref">[8] Oreshkin B N, Rodriguez P, Lacoste A. TADAM: Task dependent adaptive metric for improved few-shot learning[C]// Advances in Neural Information Processing Systems (NeurIPS). 2018: 719-729.</p>
+
+<p class="ref">[9] Li W, Wang L, Xu J, et al. Revisiting local descriptor based image-to-class measure for few-shot learning[C]// IEEE Conference on Computer Vision and Pattern Recognition (CVPR). 2019: 7260-7268.</p>
+
+<p class="ref">[10] Dhillon G S, Chaudhari P, Ravichandran A, et al. A baseline for few-shot image classification[C]// International Conference on Learning Representations (ICLR). 2020.</p>
+
+<p class="ref">[11] Tian Y, Wang Y, Krishnan D, et al. Rethinking few-shot image classification: A good embedding is all you need?[C]// European Conference on Computer Vision (ECCV). 2020: 266-282.</p>
+
+<p class="ref">[12] Wang Y, Chao W L, Weinberger K Q, et al. SimpleShot: Revisiting nearest-neighbor classification for few-shot learning[J]. arXiv preprint arXiv:1911.04623, 2019.</p>
+
+<p class="ref">[13] Li H, Kadav A, Durdanovic I, et al. Pruning filters for efficient ConvNets[C]// International Conference on Learning Representations (ICLR). 2017.</p>
+
+<p class="ref">[14] Jacob B, Kligys S, Chen B, et al. Quantization and training of neural networks for efficient integer-arithmetic-only inference[C]// IEEE Conference on Computer Vision and Pattern Recognition (CVPR). 2018: 2704-2713.</p>
+
+<p class="ref">[15] Vinyals O, et al. Mini-ImageNet dataset, 2016. 划分方案见 Ravi S, Larochelle H. Optimization as a model for few-shot learning[C]// ICLR. 2017.</p>
+
+<h1 id="appendix">附录 A　实现细节</h1>
+
+<h2 id="section-a-1">A.1 超参数</h2>
+
+<table>
+<caption>表 A-1　全部超参数</caption>
+<thead>
+<tr><th>项目</th><th>取值</th><th>说明</th></tr>
+</thead>
+<tbody>
+<tr><td>主干</td><td>ResNet12 24/56/112/224</td><td>1.79M 参数，{{i:derived.feat_dim}} 维输出</td></tr>
+<tr><td>训练方式</td><td>Adam，lr 1e-3，wd 5e-4</td><td>余弦退火 + 100 步线性 warmup</td></tr>
+<tr><td>回合设置</td><td>5-way，5-shot，{{i:derived.q_query}}-query</td><td>每回合 75 张图</td></tr>
+<tr><td>训练量</td><td>{{i:derived.epochs}} epoch × {{i:derived.episodes_per_epoch}} 回合</td><td>共 {{i:derived.n_train_episodes}} 回合</td></tr>
+<tr><td>数据增强</td><td>水平翻转 + 零填充随机裁剪</td><td>不做颜色抖动，避免干扰统计量</td></tr>
+<tr><td>分布对齐</td><td>λ = 0.1，EMA 系数 0.95</td><td>矩匹配按全局方差归一</td></tr>
+<tr><td>FMVC</td><td>5.0（收缩强度）</td><td>支持集 25 张时 κ ≈ 0.17</td></tr>
+<tr><td>APR</td><td>2 轮，β = 0.6，阈值 0</td><td>软权重 + 动量</td></tr>
+<tr><td>MAML</td><td>内层 lr 0.1 × 5 步，外层 Adam 1e-3</td><td>一阶近似，Conv4 主干</td></tr>
+<tr><td>评测</td><td>{{i:derived.eval_episodes}} 回合（扫描 {{i:derived.sweep_episodes}}）</td><td>95% CI 按 1.96σ/√n</td></tr>
+</tbody>
+</table>
+
+<h2 id="section-a-2">A.2 复现步骤</h2>
+
+<pre>
+# 1) 取数据（约 3.7 GB parquet → 1.3 GB npy）
+python -m fsl.data
+
+# 2) 全部实验（CPU 约 {{i:derived.total_min}} 分钟）
+python -m fsl.bench
+
+# 3) 派生量 → 图表 → 报告 → 幻灯片 → 讲稿
+python scripts/derive.py
+python scripts/make_figures.py
+python scripts/build_report.py
+python scripts/make_ppt.py
+python scripts/make_script.py
+
+# 4) 单元测试
+python -m unittest tests.test_suite -v
+</pre>
+
+<h2 id="section-a-3">A.3 关于数据的一次返工</h2>
+
+<p>值得单独记一笔。第一次下载时用的是镜像上标注为 mini-ImageNet 的某个数据集，解压后得到 100 类、每类 500 张、共 50000 张 84×84 图像。参数量、类别数、每类张数三项都不对：mini-ImageNet 是 100 类每类 600 张（共 60000），而「100 类 × 500 张」正是 CIFAR-100 的形状，只是被放大到了 84×84。</p>
+
+<p>发现的方式是脚本里的一句断言：转完 npy 后打印「每类张数」，看到 500 就知道不对。于是换到另一个镜像源（GATE-engine/mini_imagenet）重下 3.7 GB，得到 38400/9600/12000 张、64/16/20 类，与官方划分一致。</p>
+
+<p>这件事的教训不是「要仔细」，而是<b>数据集的形状本身就是一条校验规则</b>：类别数、每类张数、图像尺寸、划分比例，任何一项对不上，就说明拿错了东西。这条校验现在固化在 <code>fsl/data.py</code> 里，跑完会打印三项统计。</p>
