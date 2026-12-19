@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>minidnn · 手写数字识别工作台</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark">m</span>
+    <div>
+      <h1>minidnn 工作台</h1>
+      <p>纯 Python 手写深度神经网络 · 8×8 手写数字识别</p>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-panel="lab">训练实验室</button>
+    <button class="tab" data-panel="compare">对比实验</button>
+    <button class="tab" data-panel="board">手写识别</button>
+    <button class="tab" data-panel="inner">模型剖析</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ---------------------------------------------------------- 训练实验室 -->
+  <section class="panel active" id="panel-lab">
+    <div class="grid-2">
+      <div class="card">
+        <h2>超参数<span class="hint">改一处即可重新训练，曲线实时生长</span></h2>
+        <div class="form">
+          <label>网络结构
+            <select id="f-model">
+              <option value="mlp">MLP 64-32-10</option>
+              <option value="cnn">CNN 6@3×3 + 32</option>
+            </select>
+          </label>
+          <label>激活函数
+            <select id="f-act">
+              <option value="relu">ReLU</option>
+              <option value="tanh">tanh</option>
+              <option value="sigmoid">sigmoid</option>
+            </select>
+          </label>
+          <label>优化器
+            <select id="f-opt">
+              <option value="adam">Adam</option>
+              <option value="momentum">Momentum</option>
+              <option value="rmsprop">RMSProp</option>
+              <option value="sgd">SGD</option>
+            </select>
+          </label>
+          <label>学习率
+            <select id="f-lr">
+              <option value="0.01">0.01</option>
+              <option value="0.1">0.1</option>
+              <option value="0.001">0.001</option>
+              <option value="0.5">0.5</option>
+            </select>
+          </label>
+          <label>训练轮数
+            <input id="f-epochs" type="number" value="8" min="2" max="20">
+          </label>
+          <label>训练样本
+            <select id="f-n">
+              <option value="3441" selected>3441（全部）</option>
+              <option value="2500">2500</option>
+              <option value="1500">1500</option>
+              <option value="800">800</option>
+            </select>
+          </label>
+        </div>
+        <button class="primary" id="btn-train">开始训练</button>
+        <p class="note" id="train-note">首次训练会现算，MLP 约 1.3 s/轮，CNN 约 5 s/轮。</p>
+      </div>
+
+      <div class="card">
+        <h2>训练过程<span class="hint">左轴损失，右轴准确率</span></h2>
+        <canvas id="cv-train" width="640" height="300"></canvas>
+        <div class="metrics">
+          <div><span>当前轮</span><b id="m-epoch">—</b></div>
+          <div><span>验证准确率</span><b id="m-val">—</b></div>
+          <div><span>测试准确率</span><b id="m-test">—</b></div>
+          <div><span>状态</span><b id="m-state">待开始</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ 对比实验 -->
+  <section class="panel" id="panel-compare">
+    <div class="card">
+      <h2>一次性对比<span class="hint">数据来自 results/results.json，与报告同源</span></h2>
+      <div class="chart-row">
+        <figure><figcaption>网络深度与测试准确率</figcaption><canvas id="cv-depth" width="360" height="220"></canvas></figure>
+        <figure><figcaption>四种优化器的收敛</figcaption><canvas id="cv-opt" width="360" height="220"></canvas></figure>
+        <figure><figcaption>正则化：训练/测试差距</figcaption><canvas id="cv-reg" width="360" height="220"></canvas></figure>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>关键指标</h2>
+        <table class="tbl" id="tbl-summary"><tbody></tbody></table>
+        <p class="note">说明：测试集 1797 条从未参与训练与早停，指标只报一次。</p>
+      </div>
+      <div class="card">
+        <h2>混淆矩阵<span class="hint">CNN 在测试集上的 10×10 分布</span></h2>
+        <canvas id="cv-cm" width="420" height="420"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ 手写识别 -->
+  <section class="panel" id="panel-board">
+    <div class="grid-2">
+      <div class="card">
+        <h2>写一个数字<span class="hint">鼠标或触屏书写，自动降到 8×8</span></h2>
+        <canvas id="cv-draw" width="320" height="320" class="draw"></canvas>
+        <div class="row">
+          <button class="ghost" id="btn-sample">示例</button>
+          <button class="ghost" id="btn-clear">清空</button>
+          <button class="primary" id="btn-predict">识别</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>模型输入与输出</h2>
+        <div class="row top">
+          <canvas id="cv-8" width="160" height="160" class="grid8"></canvas>
+          <div class="pred">
+            <div class="big" id="pred-digit">—</div>
+            <div class="sub" id="pred-conf">等待输入</div>
+          </div>
+        </div>
+        <div class="bars" id="probs"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ 模型剖析 -->
+  <section class="panel" id="panel-inner">
+    <div class="grid-2">
+      <div class="card">
+        <h2>卷积核<span class="hint">6 个 3×3 核，红正蓝负</span></h2>
+        <div class="kernels" id="kernels"></div>
+      </div>
+      <div class="card">
+        <h2>第一层全连接权重<span class="hint">前 16 个隐藏单元的 64 维权重</span></h2>
+        <div class="weights" id="weights"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>结构说明</h2>
+      <p class="para">输入 8×8 → 6 个 3×3 卷积核（无填充，步长 1）→ 6 张 6×6 特征图 → 拉平成 216 维
+        → 全连接 32 → 全连接 10（logits）→ softmax。整网 <b id="param-count">—</b> 个参数，
+        全部由前向/反向公式手写，无自动微分。</p>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

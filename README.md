@@ -4,14 +4,16 @@
 作者：詹欣炜（华南农业大学 数学与信息学院，学号 202425310724）
 指导教师：王美华 副教授
 
-本仓库是论文《面向低资源语言的检索增强推理系统——对比式检索、图谱路径搜索与特征校准》的
-完整源代码与实验结果，由三次课程项目合并而成：
+本仓库是论文[《面向低资源语言的检索增强推理系统——对比式检索、图谱路径搜索与特征校准》](paper/)的
+完整源代码与实验结果，由四次课程项目合并而成：
+<https://github.com/ee818/x-rag>
 
 | 子目录 | 模块 | 作用 |
 |---|---|---|
 | [`lowres-rag/`](lowres-rag/) | 检索增强生成 + 事实一致性校验 | 跨语言检索（BM25 / 双塔 / 对比微调 / 句级重排 / RRF 融合）、证据裁剪、Qwen2.5-0.5B 作答、四类判定校验器 |
 | [`kg-multihop-reasoner/`](kg-multihop-reasoner/) | 知识图谱多跳路径搜索 | BFS / A* / MCTS 与学习型启发式（LR / DT / GA 权重演化）在 85 实体、329 边图谱上的对比，含 Web 工作台 |
 | [`fewshot-msl/`](fewshot-msl/) | 小样本特征校准 | mini-ImageNet 5-way 5-shot：均值-方差校准（FMVC）、原型自适应（APR）、分布对齐正则、FOMAML 对照与 int8 量化 |
+| [`minidnn-digits/`](minidnn-digits/) | 纯 Python 微型框架 | 卷积网络手写数字识别（NumPy 实现前向/反向、训练与评测） |
 | [`paper/`](paper/) | 课程论文 | 论文终稿（docx / pdf） |
 
 ## 主要结果（摘自 `results/`）
@@ -41,6 +43,10 @@ x-rag/
 │   ├── scripts/           # fetch_data / derive / diag_calib / remeasure_cost ...
 │   ├── results/           # results.json 等
 │   └── docs/              # 报告与图表
+├── minidnn-digits/        # 纯 Python 微型深度学习框架
+│   ├── minidnn/           # 张量 / 层 / 优化器（NumPy）
+│   ├── scripts/ tests/    # 训练与测试脚本
+│   └── results/ docs/     # 实验结果与报告
 └── paper/                 # 论文终稿
 ```
 

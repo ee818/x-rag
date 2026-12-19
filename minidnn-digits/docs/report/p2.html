@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>系统设计与实现</title>
+<style>body{font-family:"宋体","SimSun",serif;font-size:12pt;line-height:1.55;}</style>
+</head>
+<body>
+
+<h1 id="section-4">第三章　系统设计</h1>
+
+<h2 id="section-4-1">3.1 需求分析</h2>
+
+<p>系统的目标不是刷新准确率，而是把第八章的知识点变成可运行、可检验、可解释的代码。由此提出三类需求。</p>
+
+<p><b>功能性需求。</b>其一，支持两种网络结构（全连接与卷积）与四种优化器的任意组合；其二，训练过程必须能被观察——逐轮的损失、准确率、每层梯度范数都要能取出来；其三，任何一层都要能单独做数值梯度检验；其四，全部实验一键跑完并写出结构化结果，供图表与网页消费。</p>
+
+<p><b>非功能性需求。</b>零第三方依赖（只允许 Python 标准库）；单机 CPU 可跑完所有实验；单轮训练控制在 1~5 秒，便于课堂现场演示；结果可复现——固定种子后，两次运行的数字必须完全一致。</p>
+
+<p><b>约束与取舍。</b>纯 Python 的浮点运算速度约为 numpy 的百分之一，因此必须做三件事：把内积交给 <code>sum(map(mul, a, b))</code> 让 C 层循环；网络保持窄（宽度 32）；数据保持小（8×8）。这也解释了为什么本报告不去碰 MNIST 28×28——不是不会，而是纯 Python 在 784 维输入上会慢到无法演示。</p>
+
+<h2 id="section-4-2">3.2 总体架构</h2>
+
+<p>系统分五层，每层只依赖下一层，如图 3-1 所示。数据层负责读盘与归一化；模型层只关心「一层怎么算」；训练层负责把层串成网络并驱动优化器；实验层批量跑对照组并落盘；展示层把结果变成图表、网页与报告。这样分层的直接好处是：换网络结构不影响训练器，换训练协议不影响实验脚本。</p>
+
+<figure>
+<img src="../figures/fig_sysarch.png" alt="系统架构">
+<figcaption>图 3-1　系统分层架构：数据、模型、训练、实验、展示五层，唯一的硬约束是只用标准库</figcaption>
+</figure>
+
+<h2 id="section-4-3">3.3 层接口：三个方法定契约</h2>
+
+<p>整个框架的核心抽象只有一个 <code>Module</code> 基类，它要求子类实现三个方法：</p>
+
+<ul>
+<li><code>forward(x)</code>：接收上一层输出，返回本层输出，并把反向需要的中间量缓存到实例上（例如全连接层缓存输入 <i>x</i>，激活层缓存输出或掩码）。</li>
+<li><code>backward(dout)</code>：接收上游梯度，返回对输入的梯度，并把参数梯度<b>累加</b>到 <code>dW</code>/<code>db</code> 中。</li>
+<li><code>params()</code>：返回 <code>{"p": 参数, "g": 梯度}</code> 的列表，交给优化器原地更新。</li>
+</ul>
+
+<p>这三个方法把「网络结构」与「训练流程」彻底解耦：<code>Sequential</code> 只是把 forward 顺序调用、backward 逆序调用；<code>Trainer</code> 只认 <code>params()</code>，因此同一个训练器可以训练 MLP、CNN，将来也能训练任何遵守契约的新层。参数梯度采用「累加」而非「覆盖」，是为了支持一个 batch 内逐样本反向、最后统一除以批大小——这是最省内存的实现方式。</p>
+
+<h2 id="section-4-4">3.4 数据管线与实验协议</h2>
+
+<p>数据管线只有三步：读盘、归一化、切分。归一化把原始 0~16 的灰度值除以 16，使输入落在 [0,1]，避免大数值导致激活饱和；切分用固定种子打乱后按 9:1 划出验证集。</p>
+
+<table>
+<caption>表 3-1　数据划分与类别分布</caption>
+<thead>
+<tr><th>集合</th><th>样本数</th><th>用途</th><th>是否参与梯度更新</th></tr>
+</thead>
+<tbody>
+<tr><td>训练集</td><td>3441</td><td>参数学习</td><td>是</td></tr>
+<tr><td>验证集</td><td>382</td><td>早停、选型</td><td>否</td></tr>
+<tr><td>测试集</td><td>1797</td><td>最终报告</td><td>否，全程只用一次</td></tr>
+</tbody>
+</table>
+
+<p>协议上有两条自我约束。第一，<b>测试集只在最后碰一次</b>，任何调参都不允许看测试结果，否则报告的精度会系统性偏高。第二，<b>关键结论跑多个种子</b>：8×8 任务的测试集只有 1797 条，一条样本对应 0.056 个百分点，1~2 个百分点的差异完全可能只是初始化不同，单次运行不足以支撑结论。</p>
+
+<h2 id="section-4-5">3.5 实验台：一份数据，多处消费</h2>
+
+<p>所有实验由 <code>minidnn/bench.py</code> 统一驱动，输出 <code>results/results.json</code>。这份 JSON 同时被三方消费：绘图脚本画图、Web 工作台渲染对比面板、报告正文引用数字。这样做的目的是消除「图文不一致」——报告里的每个数字都能在 JSON 里找到出处，改实验重跑，图和文字一起变。</p>
+
+<p>实验函数 <code>run()</code> 的签名刻意做成「一个变量一个参数」：网络构造用闭包传入，优化器、学习率、轮数、早停耐心、是否增强、权重衰减都是显式关键字参数。这样每个对照组的差异在代码层面一目了然，不会出现「两组实验其实还差了个 batch size」的隐性错误。</p>
+
+<h2 id="section-4-6">3.6 工作台设计</h2>
+
+<p>工作台用标准库 <code>http.server</code> 起一个多线程服务，前端是三个静态文件（HTML/CSS/JS），图表用 canvas 手绘，不引入任何 CDN——因为教室网络经常连不上外网。四个面板的分工如下。</p>
+
+<ul>
+<li><b>训练实验室</b>：前端 POST 配置启动后台训练线程，随后每 400 毫秒轮询进度，逐轮追加曲线。这样「改一个超参、看曲线怎么变」变成十几秒的事。</li>
+<li><b>对比实验</b>：直接读 <code>results.json</code>，画出深度、优化器、正则化三张小图与关键指标表、混淆矩阵热图。</li>
+<li><b>手写识别</b>：光标在 320×320 画布上书写，前端按 8×8 分块求均值降采样，再按最大值归一到 0~16，与服务端训练时的输入分布对齐，然后请求预测并展示 10 类概率。</li>
+<li><b>模型剖析</b>：把保存下来的卷积核与首层权重画成热图，红色为正、蓝色为负，用于课堂上解释「网络到底在看什么」。</li>
+</ul>
+
+<h1 id="section-5">第四章　系统实现</h1>
+
+<h2 id="section-5-1">4.1 工程结构</h2>
+
+<p>代码按职责分为十个模块，总计约 1100 行（不含测试与脚本）。</p>
+
+<table>
+<caption>表 4-1　代码结构与职责</caption>
+<thead>
+<tr><th>文件</th><th>行数</th><th>职责</th></tr>
+</thead>
+<tbody>
+<tr><td>tensor.py</td><td>70</td><td>内积、矩阵向量乘、转置、softmax、one-hot</td></tr>
+<tr><td>nn.py</td><td>330</td><td>Dense / Conv2D / Reshape / Flatten / 三种激活 / Dropout / Sequential</td></tr>
+<tr><td>loss.py</td><td>35</td><td>softmax 交叉熵的融合实现</td></tr>
+<tr><td>optim.py</td><td>130</td><td>SGD / Momentum / RMSProp / Adam</td></tr>
+<tr><td>models.py</td><td>85</td><td>按层宽列表组装 MLP、按核数组装 CNN</td></tr>
+<tr><td>train.py</td><td>230</td><td>mini-batch 循环、早停、指标与混淆矩阵</td></tr>
+<tr><td>gradcheck.py</td><td>90</td><td>中心差分数值梯度检验</td></tr>
+<tr><td>persist.py</td><td>60</td><td>参数树与 JSON 互转</td></tr>
+<tr><td>bench.py</td><td>330</td><td>11 组实验与结果落盘</td></tr>
+<tr><td>server.py</td><td>220</td><td>HTTP 接口与静态资源</td></tr>
+</tbody>
+</table>
+
+<h2 id="section-5-2">4.2 全连接层：外积与转置</h2>
+
+<p>全连接层的前向是矩阵乘向量，反向是三件事：算权重梯度（外积）、算偏置梯度（求和）、算输入梯度（转置相乘）。实现上最需要注意的是<b>累加</b>与<b>跳过零梯度</b>：ReLU 之后约一半的梯度为 0，提前 <code>continue</code> 能省下可观的时间。</p>
+
+<pre>class Dense(Module):
+    def forward(self, x):
+        self._x = x                              # 缓存输入，反向要用
+        return [v + bi for v, bi in zip(matvec(self.W, x), self.b)]
+
+    def backward(self, dout):
+        # dW = dout ⊗ x，db = dout，dx = Wᵀ dout
+        for j, g in enumerate(dout):
+            if g == 0.0:                          # ReLU 之后大量零梯度
+                continue
+            row, drow, x = self.W[j], self.dW[j], self._x
+            for i in range(len(x)):
+                drow[i] += g * x[i]
+            self.db[j] += g
+        return [dot(col, dout) for col in zip(*self.W)]</pre>
+
+<p>输入梯度那一行值得单独说明：<code>zip(*self.W)</code> 把 [out][in] 的权重矩阵转成 [in][out] 的列元组，再用 <code>dot</code> 与梯度做内积，等价于 <i>W</i>ᵀ<i>δ</i>，但省去了显式构造转置矩阵。这是纯 Python 里比较关键的写法——矩阵转置在 Python 层是 O(<i>mn</i>) 的拷贝，而 <code>zip</code> 在 C 层完成同样的工作。</p>
+
+<h2 id="section-5-3">4.3 卷积层：散射与累加</h2>
+
+<p>卷积层是最容易写错的一层。前向是双重循环：对每个输出位置，取 3×3 图像块与核做内积；反向则是把上游梯度按同样的坐标关系「散射」回输入图与核。</p>
+
+<pre>def backward(self, dout):
+    H = len(self._img) - self.size + 1
+    s, img = self.size, self._img
+    dimg = zeros2(len(img), len(img[0]))
+    for f in range(self.k):
+        wf, dwf = self.W[f], self.dW[f]
+        self.db[f] += sum(sum(r) for r in dout[f])      # 偏置梯度
+        for y in range(H):
+            for x in range(H):
+                g = dout[f][y][x]
+                if g == 0.0:
+                    continue
+                for dy in range(s):
+                    for dx in range(s):
+                        dwf[dy][dx] += g * img[y + dy][x + dx]      # 权重梯度
+                        dimg[y + dy][x + dx] += g * wf[dy][dx]      # 输入梯度
+    return dimg</pre>
+
+<p>两个 <code>+=</code> 是关键：同一个输入像素会被多个输出位置覆盖（例如 6×6 输出里，中心像素被 9 个位置用到），所以输入梯度必须累加而不是赋值；同理，同一个核权重在整张图上被重复使用，权重梯度也要在所有位置上累加。这正是权值共享在反向传播中的具体体现。</p>
+
+<p>为了把「累加」写成通用代码，优化器采用了递归取叶子的做法：参数可能是一维向量（偏置）、二维矩阵（全连接权重）或三维张量（卷积核），统一递归到一维列表后逐元素更新。这个设计让同一个 Adam 可以无差别地作用在任何层上。</p>
+
+<h2 id="section-5-4">4.4 损失函数：融合 softmax 与交叉熵</h2>
+
+<p>如果把 softmax 与交叉熵分开实现，需要先算出概率向量、再取对数、再把雅可比矩阵乘回去；融合之后，对 logits 的梯度直接是「概率减 one-hot」，既快又稳。</p>
+
+<pre>def softmax_cross_entropy(logits, target, eps=1e-12):
+    m = max(logits)                       # 减最大值，避免 exp 上溢
+    exps = [math.exp(v - m) for v in logits]
+    s = sum(exps)
+    probs = [v / s for v in exps]
+    loss = -math.log(max(probs[target], eps))
+    grad = list(probs)
+    grad[target] -= 1.0                   # p - onehot
+    return loss, grad</pre>
+
+<p>三处细节都为了数值稳定：减去最大值使最大指数为 0；对概率设 1e−12 下限，防止正确类别概率下溢到 0 时 <code>log(0)</code> 报错；梯度直接复用概率列表再改一个元素，避免额外分配。</p>
+
+<h2 id="section-5-5">4.5 优化器：四套更新规则</h2>
+
+<p>四种优化器共用 <code>step(model)</code> 接口，差异只在 <code>_update</code> 的内部。以 Adam 为例，需要维护每个参数的两份状态（一阶动量与二阶动量），并用全局步数 <i>t</i> 做偏差修正。</p>
+
+<pre>def _update(self, p, g, st):
+    if "m" not in st:
+        st["m"] = [0.0] * len(p)
+        st["v"] = [0.0] * len(p)
+    m, v = st["m"], st["v"]
+    b1, b2, lr, eps = self.b1, self.b2, self.lr, self.eps
+    c1 = 1.0 - b1 ** self.t
+    c2 = 1.0 - b2 ** self.t
+    for j in range(len(p)):
+        m[j] = b1 * m[j] + (1.0 - b1) * g[j]
+        v[j] = b2 * v[j] + (1.0 - b2) * g[j] * g[j]
+        p[j] -= lr * (m[j] / c1) / (math.sqrt(v[j] / c2) + eps)</pre>
+
+<p>状态字典以参数对象的 <code>id</code> 为键，因此不需要给每层加额外的成员变量；偏差修正用 <i>t</i> 的幂而不是额外计数器，保证多个参数共享同一步数。</p>
+
+<h2 id="section-5-6">4.6 训练循环与早停</h2>
+
+<p>训练循环做四件事：打乱样本、按批前向传播、累加梯度并除以批大小、调用优化器。早停的逻辑是「验证损失连续若干轮不下降就停止，并回滚到最优轮」。回滚需要保存参数快照，这里必须深拷贝，否则恢复的是被后续轮次改过的引用。</p>
+
+<pre>for start in range(0, n, self.batch_size):
+    idx = order[start:start + self.batch_size]
+    self._zero_grad()                     # 累加型梯度必须先清零
+    for i in idx:
+        x, t = X[i], y[i]
+        if augment:
+            x = _random_shift(x, self.rng)
+        logits = self.model.forward(x)
+        loss, dlogits = softmax_cross_entropy(logits, t)
+        total_loss += loss
+        correct += int(argmax(logits) == t)
+        self.model.backward(dlogits)
+    self._scale_grad(1.0 / len(idx))       # 批内平均
+    self.opt.step(self.model)</pre>
+
+<p>调试阶段这里出过两个真实 bug，都写进了单元测试：一是梯度没清零，等价于把学习率放大了数倍；二是早停快照用了浅拷贝，回滚后参数仍是最后一轮的值，早停形同虚设。</p>
+
+<h2 id="section-5-7">4.7 梯度检验</h2>
+
+<p>数值梯度检验的原理是中心差分：对参数 <i>w</i> 的某个分量，取 <i>L</i>(<i>w</i>+ε) 与 <i>L</i>(<i>w</i>−ε) 两点，用 (<i>L</i>(<i>w</i>+ε) − <i>L</i>(<i>w</i>−ε))/2ε 近似导数，与反向传播的结果比较相对误差。实现难点在于参数可能是嵌套的列表，需要递归到叶子；同时要把 Dropout 关掉，否则两次前向的随机掩码不同，差分会失真。</p>
+
+<pre>def check_model(model, x, t, eps=1e-4):
+    model.train(False)                    # 关掉 Dropout，保证可复现
+    logits = model.forward(x)
+    _, dlogits = softmax_cross_entropy(logits, t)
+    model.backward(dlogits)               # 解析梯度
+    for layer in model.layers:
+        for item in layer.params():
+            for p_leaf, g_leaf in _leaves(item["p"], item["g"]):
+                for j in range(len(p_leaf)):
+                    old = p_leaf[j]
+                    p_leaf[j] = old + eps; lp = _loss(model, x, t)
+                    p_leaf[j] = old - eps; lm = _loss(model, x, t)
+                    p_leaf[j] = old
+                    num = (lp - lm) / (2 * eps)
+                    rel = abs(g_leaf[j] - num) / max(1e-8, abs(g_leaf[j]) + abs(num))</pre>
+
+<p>代价是每个参数要两次前向，所以只在小网络上抽查（本报告用 64-16-10 与 3 核 CNN）。判据取相对误差 10⁻⁶：小于它说明实现正确，大于 10⁻³ 基本可以断定写错。</p>
+
+<h2 id="section-5-8">4.8 服务端与前端</h2>
+
+<p>服务端基于 <code>http.server.ThreadingHTTPServer</code>，提供五个接口：<code>/api/results</code> 返回实验数据，<code>/api/train</code> 启动后台训练线程，<code>/api/train/status</code> 返回当前进度，<code>/api/predict</code> 接收 64 维像素返回 10 类概率，<code>/api/model</code> 返回卷积核与首层权重。训练接口用线程 + 全局状态实现，前端轮询即可看到曲线逐轮生长，不需要 WebSocket。</p>
+
+<figure>
+<img src="../shots/shot_lab.png" alt="训练实验室">
+<figcaption>图 4-1　训练实验室：左侧改超参数，右侧曲线随训练逐轮生长</figcaption>
+</figure>
+
+<p>前端刻意不用任何框架与 CDN：三个文件、原生 DOM 与 canvas。这样做的代价是写起来啰嗦，好处是把整个目录拷到教室电脑上就能演示，不必等网络。手写识别面板还处理了一个细节：画布是 320×320，而模型只吃 8×8，前端按 40×40 的块求均值降采样，再按当前图的最大值归一到 0~16，与训练数据的分布保持一致——否则笔画粗细差异会让概率全挤在一个类上。</p>
+
+<figure>
+<img src="../shots/shot_board.png" alt="手写识别">
+<figcaption>图 4-2　手写识别：右侧是模型真正「看到」的 8×8 网格与 10 类概率</figcaption>
+</figure>
+
+</body>
+</html>

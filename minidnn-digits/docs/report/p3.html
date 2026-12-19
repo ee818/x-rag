@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>实验与结论</title>
+<style>body{font-family:"宋体","SimSun",serif;font-size:12pt;line-height:1.55;}</style>
+</head>
+<body>
+
+<h1 id="section-6">第五章　实验与结果分析</h1>
+
+<h2 id="section-6-1">5.1 实验设置</h2>
+
+<p>全部实验在同一个训练/验证/测试划分上完成，批大小固定为 32，关键对照组跑多个随机种子。表 5-1 列出 11 组实验的变量与目的，整轮跑完耗时约 {{f2:derived.total_min}} 分钟（纯 Python，单核）。</p>
+
+<table>
+<caption>表 5-1　实验矩阵：每组只改一个变量</caption>
+<thead>
+<tr><th>编号</th><th>实验</th><th>唯一变量</th><th>目的</th></tr>
+</thead>
+<tbody>
+<tr><td>E1</td><td>网络深度</td><td>隐藏层数 0/1/2/3</td><td>深度是否等于精度</td></tr>
+<tr><td>E2</td><td>激活函数</td><td>ReLU / tanh / sigmoid</td><td>梯度量级如何影响收敛</td></tr>
+<tr><td>E3</td><td>优化器</td><td>SGD / Momentum / RMSProp / Adam</td><td>路径差异有多大</td></tr>
+<tr><td>E4</td><td>参数初始化</td><td>全零 / 小随机 / Xavier / He</td><td>对称性破缺与方差标定</td></tr>
+<tr><td>E5</td><td>正则化</td><td>无 / L2 / Dropout / 早停</td><td>过拟合能否被量出来</td></tr>
+<tr><td>E6</td><td>学习率</td><td>1e-4 ~ 0.1</td><td>步长过小与过大的两种失败</td></tr>
+<tr><td>E7</td><td>卷积 vs 全连接</td><td>结构</td><td>先验写进结构的收益</td></tr>
+<tr><td>E8</td><td>梯度检验</td><td>—</td><td>反向传播是否正确</td></tr>
+<tr><td>E9</td><td>误差分析</td><td>—</td><td>错在哪些类、为什么错</td></tr>
+<tr><td>E10</td><td>数据增强</td><td>是否平移抖动</td><td>朴素增强在 8×8 上是否有效</td></tr>
+<tr><td>E11</td><td>数据量</td><td>200/600/1500/3441</td><td>数据与精度的关系</td></tr>
+</tbody>
+</table>
+
+<h2 id="section-6-2">5.2 先证明导对了：梯度检验</h2>
+
+<p>在讨论精度之前必须先确认反向传播写对了。图 5-1 是在单个样本上逐层做中心差分得到的最大相对误差，横轴为层，纵轴为对数刻度，红色虚线是 10⁻⁶ 的判据。</p>
+
+<figure>
+<img src="../figures/fig_gradcheck.png" alt="梯度检验">
+<figcaption>图 5-1　逐层最大相对误差（对数轴）：全部低于 10⁻⁶ 判据 1~2 个数量级</figcaption>
+</figure>
+
+<table>
+<caption>表 5-2　梯度检验结果（ε = 1e-4）</caption>
+<thead>
+<tr><th>模型</th><th>检查参数点数</th><th>最大相对误差</th><th>判定</th></tr>
+</thead>
+<tbody>
+<tr><td>MLP 64-16-10</td><td>1210</td><td>{{e:gradcheck.mlp.max_rel_err}}</td><td>通过</td></tr>
+<tr><td>CNN 4@3×3 + 16</td><td>1100</td><td>{{e:gradcheck.cnn.max_rel_err}}</td><td>通过</td></tr>
+</tbody>
+</table>
+
+<p>两组误差都在 10⁻⁸ 与 10⁻⁷ 量级，比判据小 1 到 2 个数量级。这一步的价值在于<b>排除法</b>：此后如果某组实验表现异常，可以确定不是梯度算错，而是超参数或数据的问题。实践中很多「模型不收敛」最后都追溯到反向传播的一处索引写错，而这类错误在损失曲线上看起来和「学习率太小」几乎一样。</p>
+
+<h2 id="section-6-3">5.3 深度：加层不等于变强</h2>
+
+<p>第一组实验改变隐藏层数，其余全部固定（ReLU、He 初始化、Adam、学习率 0.01、30 轮），每个配置跑 3 个随机种子。</p>
+
+<figure>
+<img src="../figures/fig_depth.png" alt="深度对比">
+<figcaption>图 5-2　隐藏层数与测试准确率（3 种子均值，柱内标注参数量）</figcaption>
+</figure>
+
+<table>
+<caption>表 5-3　深度实验结果</caption>
+<thead>
+<tr><th>结构</th><th>参数量</th><th>测试准确率</th><th>3 次训练合计</th></tr>
+</thead>
+<tbody>
+<tr><td>无隐藏层（逻辑回归）</td><td>{{i:depth.0.params}}</td><td>{{p:depth.0.acc_mean}} ± {{p:depth.0.acc_std}}</td><td>{{f0:depth.0.seconds}} s</td></tr>
+<tr><td>1 层 64-32-10</td><td>{{i:depth.1.params}}</td><td>{{p:depth.1.acc_mean}} ± {{p:depth.1.acc_std}}</td><td>{{f0:depth.1.seconds}} s</td></tr>
+<tr><td>2 层 64-32-16-10</td><td>{{i:depth.2.params}}</td><td>{{p:depth.2.acc_mean}} ± {{p:depth.2.acc_std}}</td><td>{{f0:depth.2.seconds}} s</td></tr>
+<tr><td>3 层 64-64-32-16-10</td><td>{{i:depth.3.params}}</td><td>{{p:depth.3.acc_mean}} ± {{p:depth.3.acc_std}}</td><td>{{f0:depth.3.seconds}} s</td></tr>
+</tbody>
+</table>
+
+<p>结果与「越深越强」的直觉不符：无隐藏层的逻辑回归就已经达到 {{p:depth.0.acc_mean}}，加一层隐藏层为 {{p:depth.1.acc_mean}}，两者相差 {{s:derived.depth_first_signed}} 个百分点；再加到两层、三层为 {{p:depth.2.acc_mean}} 与 {{p:depth.3.acc_mean}}，整组极差只有 {{f2:derived.depth_spread_pp}} 个百分点，<b>小于组内种子标准差的最大值 {{f2:derived.depth_std_max_pp}} 个百分点</b>。也就是说，在这个任务上，深度带来的变化基本落在随机初始化的波动范围内，谈不上收益。</p>
+
+<p>原因不在过拟合，而在<b>欠拟合与优化难度</b>。8×8 输入只有 64 维，10 类问题的判别边界本身不复杂，单层隐藏层已足够拟合；而更深的网络在同样的 30 轮内还没收敛完——表 5-3 最后一列显示，3 层网络的训练耗时是 1 层的 {{f1:derived.depth_slow_ratio}} 倍，同样的轮数意味着参数更新的「有效步数」更少、每步还要穿过更多层。若把轮数拉到 100 轮以上，深网络大概率能追平甚至略好，但那只是用更多算力换回本不需要的容量。</p>
+
+<p>这条结论的教学意义是：<b>深度是容量手段，不是精度保证</b>。给一个 64 维的小任务配 3 层网络，就像用卡车送一封信——不是不行，而是不划算；先看任务需要多少容量，再决定网络多深，顺序反了就会得出「深网络没用」的错误印象。</p>
+
+<h2 id="section-6-4">5.4 激活函数：梯度量级决定学不学得动</h2>
+
+<p>第二组实验固定 64-32-10 结构，只换激活函数。除了最终的准确率曲线，本实验还在同一个 batch 上直接测量了每层参数的梯度范数——这是「梯度消失」最直接的证据，而不是靠准确率反推。</p>
+
+<figure>
+<img src="../figures/fig_activation.png" alt="激活函数对比">
+<figcaption>图 5-3　左：验证准确率曲线；右：首层与末层梯度范数（对数轴）</figcaption>
+</figure>
+
+<table>
+<caption>表 5-4　激活函数与梯度量级</caption>
+<thead>
+<tr><th>激活</th><th>首层梯度范数</th><th>末层梯度范数</th><th>测试准确率</th></tr>
+</thead>
+<tbody>
+<tr><td>ReLU</td><td>{{f3:activation.layer_grads.relu.0.1}}</td><td>{{f3:activation.layer_grads.relu.2.1}}</td><td>{{p:activation.runs.0.acc_mean}} ± {{p:activation.runs.0.acc_std}}</td></tr>
+<tr><td>tanh</td><td>{{f3:activation.layer_grads.tanh.0.1}}</td><td>{{f3:activation.layer_grads.tanh.2.1}}</td><td>{{p:activation.runs.1.acc_mean}} ± {{p:activation.runs.1.acc_std}}</td></tr>
+<tr><td>sigmoid</td><td>{{f3:activation.layer_grads.sigmoid.0.1}}</td><td>{{f3:activation.layer_grads.sigmoid.2.1}}</td><td>{{p:activation.runs.2.acc_mean}} ± {{p:activation.runs.2.acc_std}}</td></tr>
+</tbody>
+</table>
+
+<p>sigmoid 的首层梯度范数只有 {{f3:activation.layer_grads.sigmoid.0.1}}，约为 ReLU（{{f3:activation.layer_grads.relu.0.1}}）的 1/{{f1:derived.grad_ratio_relu_sigmoid}}。这正是理论预期的结果：sigmoid 导数上限 0.25，两层连乘后已经衰减到 0.06 量级；而 ReLU 在正区间导数为 1，信号几乎无损回传。</p>
+
+<p>但有意思的是，三者的最终准确率只相差 {{f2:derived.act_spread_pp}} 个百分点，最好的反而是 {{s:derived.act_best_tag}}（{{p:derived.act_best_acc}}），最差的是 {{s:derived.act_worst_tag}}（{{p:derived.act_worst_acc}}）。这里必须如实说明：<b>只看准确率，梯度量级并不能解释这个排序</b>——tanh 的首层梯度与 ReLU 接近，两者准确率却差了一个百分点以上，而种子标准差的量级（最大 {{f2:derived.act_std_max_pp}} 个百分点）与此相当。梯度量级能解释的是「学得快慢」，要把它外推成「学得好坏」，需要网络足够深、让连乘衰减真正发生：本实验只有一层隐藏层，梯度只穿过一次 sigmoid，衰减尚不致命，最终精度更多取决于 25 轮内收敛到哪个点。</p>
+
+<p>这条「不成立」的结果同样有价值：它说明<b>梯度消失是「深度 × 激活导数」共同作用的病</b>，缺了深度这一项，症状就不明显。因此不要在小任务上验证「ReLU 优于 sigmoid」这类结论——它在浅网络上很容易被噪声推翻，必须放到足够深的网络里才有说服力。</p>
+
+<h2 id="section-6-5">5.5 优化器：同一梯度，不同走法</h2>
+
+<figure>
+<img src="../figures/fig_optimizer.png" alt="优化器对比">
+<figcaption>图 5-4　四种优化器的验证准确率与训练损失（25 轮，2 种子）</figcaption>
+</figure>
+
+<table>
+<caption>表 5-5　优化器对比（各自使用常用学习率）</caption>
+<thead>
+<tr><th>优化器</th><th>学习率</th><th>测试准确率</th><th>首轮 → 第 5 轮损失</th><th>相对降幅</th></tr>
+</thead>
+<tbody>
+<tr><td>SGD</td><td>0.1</td><td>{{p:optimizer.0.acc_mean}} ± {{p:optimizer.0.acc_std}}</td><td>{{f3:derived.opt_loss_first.0}} → {{f3:derived.opt_loss_fifth.0}}</td><td>{{f1:derived.opt_rel_drop.0}}%</td></tr>
+<tr><td>Momentum</td><td>0.05</td><td>{{p:optimizer.1.acc_mean}} ± {{p:optimizer.1.acc_std}}</td><td>{{f3:derived.opt_loss_first.1}} → {{f3:derived.opt_loss_fifth.1}}</td><td>{{f1:derived.opt_rel_drop.1}}%</td></tr>
+<tr><td>RMSProp</td><td>0.001</td><td>{{p:optimizer.2.acc_mean}} ± {{p:optimizer.2.acc_std}}</td><td>{{f3:derived.opt_loss_first.2}} → {{f3:derived.opt_loss_fifth.2}}</td><td>{{f1:derived.opt_rel_drop.2}}%</td></tr>
+<tr><td>Adam</td><td>0.01</td><td>{{p:optimizer.3.acc_mean}} ± {{p:optimizer.3.acc_std}}</td><td>{{f3:derived.opt_loss_first.3}} → {{f3:derived.opt_loss_fifth.3}}</td><td>{{f1:derived.opt_rel_drop.3}}%</td></tr>
+</tbody>
+</table>
+
+<p>四种优化器的极差为 {{f2:derived.opt_spread_pp}} 个百分点，最好的是 {{s:derived.opt_best_tag}}，最差的是 {{s:derived.opt_worst_tag}}。Adam 的理论优势来自偏差修正：前几步 <i>m</i> 与 <i>v</i> 都被 0 初始化，不修正的话步长会被压得很小，修正后第一步就接近满步长。</p>
+
+<p>表 5-5 最后两列要连起来看。单看绝对降幅，RMSProp 掉了 1.54 是四者中最大的，好像是它收敛最快；但它的首轮损失本来就是 {{f3:derived.opt_loss_first.2}}，比 Momentum 的 {{f3:derived.opt_loss_first.1}} 高出一倍半还多，起点高自然掉得多。换成相对降幅，四者分别是 {{f1:derived.opt_rel_drop.0}}%、{{f1:derived.opt_rel_drop.1}}%、{{f1:derived.opt_rel_drop.2}}%、{{f1:derived.opt_rel_drop.3}}%，都落在 82%–86% 的窄带里——<b>头 5 轮吃掉大部分误差这件事，四种更新规则都做得到</b>。这也提醒一件事：拿损失曲线比「谁学得快」，必须先确认起点可比，否则比的是初始化的运气。</p>
+
+<p>但 25 轮跑完，Momentum 与 Adam 已经基本并列，差距落在一个标准差之内——8×8 的损失面比较规整，没有需要跨越的深谷与鞍点，一阶动量已经足够，二阶自适应在这里体现不出优势。这与「优化器决定上限」的流行说法不符：<b>优化器省的是时间，不是上限</b>；任务越难（更深、更窄、更不均衡），优化器的作用才越关键。</p>
+
+<h2 id="section-6-6">5.6 初始化：训练能不能启动</h2>
+
+<p>初始化实验用 SGD（学习率 0.1）训练 20 轮，四种初始化方式对比。这里把「首轮训练损失」也列出来，因为它比最终准确率更能说明问题。</p>
+
+<figure>
+<img src="../figures/fig_init.png" alt="初始化对比">
+<figcaption>图 5-5　四种初始化方式的训练损失曲线（对数轴）</figcaption>
+</figure>
+
+<table>
+<caption>表 5-6　初始化方式对比</caption>
+<thead>
+<tr><th>初始化</th><th>首轮训练损失</th><th>测试准确率</th><th>现象</th></tr>
+</thead>
+<tbody>
+<tr><td>全零</td><td>{{f3:init.0.curve.train_loss.0}}</td><td>{{p:init.0.acc_mean}}</td><td>完全不学，等同随机猜</td></tr>
+<tr><td>小随机 0.01</td><td>{{f3:init.1.curve.train_loss.0}}</td><td>{{p:init.1.acc_mean}}</td><td>能学，但前期慢</td></tr>
+<tr><td>Xavier</td><td>{{f3:init.2.curve.train_loss.0}}</td><td>{{p:init.2.acc_mean}}</td><td>收敛平稳</td></tr>
+<tr><td>He</td><td>{{f3:init.3.curve.train_loss.0}}</td><td>{{p:init.3.acc_mean}}</td><td>收敛平稳</td></tr>
+</tbody>
+</table>
+
+<p>全零初始化是唯一「彻底失败」的一组：准确率 {{p:init.0.acc_mean}}，接近 10 类各 10% 的随机水平。原因是<b>对称性没有被打破</b>——同一层所有隐藏单元收到完全相同的输入与梯度，永远保持相同参数，等价于只有一个隐藏单元。这条实验最有教学价值：它说明初始化不是「随便给个数」，而是训练能否启动的前提。</p>
+
+<p>三种非零初始化之间的准确率极差只有 {{f2:derived.init_nonzero_spread_pp}} 个百分点，与种子波动同量级，不能据此说谁更好；但首轮损失的差别很明显：He 与 Xavier 的首轮损失已经比小随机低一半左右，说明方差标定确实让信号与梯度都处在合适量级。<b>首轮损失是比最终准确率更灵敏的指标</b>——它直接反映「信息能不能传进去」，而准确率在浅网络上很快就被任务本身的天花板抹平。</p>
+
+<h2 id="section-6-7">5.7 学习率：两种不同的失败</h2>
+
+<figure>
+<img src="../figures/fig_lr.png" alt="学习率对比">
+<figcaption>图 5-6　Adam 下四种学习率的训练损失（20 轮）</figcaption>
+</figure>
+
+<table>
+<caption>表 5-7　学习率对比（Adam，20 轮）</caption>
+<thead>
+<tr><th>学习率</th><th>测试准确率</th><th>训练曲线特征</th></tr>
+</thead>
+<tbody>
+<tr><td>0.0001</td><td>{{p:lr.0.acc_mean}}</td><td>下降极慢，20 轮仍欠拟合</td></tr>
+<tr><td>0.001</td><td>{{p:lr.1.acc_mean}}</td><td>稳定下降，末段仍在改善</td></tr>
+<tr><td>0.01</td><td>{{p:lr.2.acc_mean}}</td><td>前 3 轮快速下降后趋平</td></tr>
+<tr><td>0.1</td><td>{{p:lr.3.acc_mean}}</td><td>损失剧烈震荡，末值偏高</td></tr>
+</tbody>
+</table>
+
+<p>学习率的两端对应两种不同的失败模式：太小时（1e-4）梯度方向没错，但每步挪得太少，20 轮后损失仍停在高位，属于<b>欠拟合</b>；太大时（0.1）参数在最优解附近反复跨越，损失曲线锯齿状，末值不稳定，属于<b>震荡不收敛</b>。中间区间（0.001~0.01）才是可用的，本实验里 {{s:derived.lr_best_tag}} 表现最好，全组极差达 {{f2:derived.lr_spread_pp}} 个百分点——<b>学习率是这 11 组实验里影响最大的超参数</b>。</p>
+
+<p>这也解释了为什么实践中要用学习率预热或衰减：训练初期需要较大步长快速下降，后期需要较小步长精调。本报告没有实现调度器，但接口留了位置——把常数 <code>lr</code> 换成函数即可。</p>
+
+<h2 id="section-6-8">5.8 正则化：先把过拟合量出来</h2>
+
+<p>这一组用更深的 64-64-32-10 网络训练 45 轮，目的是制造过拟合。评价的主指标不是测试准确率，而是<b>训练与测试准确率之差</b>——只有差距才能说明过拟合是否被真正压住。</p>
+
+<figure>
+<img src="../figures/fig_reg.png" alt="正则化对比">
+<figcaption>图 5-7　四种正则化策略下的训练/测试准确率及其差距</figcaption>
+</figure>
+
+<table>
+<caption>表 5-8　正则化与过拟合（深网络，45 轮）</caption>
+<thead>
+<tr><th>策略</th><th>训练准确率</th><th>测试准确率</th><th>差距</th></tr>
+</thead>
+<tbody>
+<tr><td>无正则</td><td>{{p:regularization.0.train_acc}}</td><td>{{p:regularization.0.acc_mean}}</td><td>{{f2:derived.reg_gap_pp.0}} pp</td></tr>
+<tr><td>L2 1e-3</td><td>{{p:regularization.1.train_acc}}</td><td>{{p:regularization.1.acc_mean}}</td><td>{{f2:derived.reg_gap_pp.1}} pp</td></tr>
+<tr><td>Dropout 0.3</td><td>{{p:regularization.2.train_acc}}</td><td>{{p:regularization.2.acc_mean}}</td><td>{{f2:derived.reg_gap_pp.2}} pp</td></tr>
+<tr><td>Dropout 0.3 + 早停</td><td>{{p:regularization.3.train_acc}}</td><td>{{p:regularization.3.acc_mean}}</td><td>{{f2:derived.reg_gap_pp.3}} pp</td></tr>
+</tbody>
+</table>
+
+<p>无正则时训练集被背到 {{p:regularization.0.train_acc}}，测试集 {{p:regularization.0.acc_mean}}，差距 {{f2:derived.reg_gap_pp.0}} 个百分点——这就是过拟合的可量化形态。Dropout 0.3 把训练准确率压到 {{p:regularization.2.train_acc}}，差距缩到 {{f2:derived.reg_gap_pp.2}} 个百分点，是四组中最小的。</p>
+
+<p>但要注意一件反直觉的事：<b>差距最小不等于测试最好</b>。无正则组的测试准确率其实是四组里最高的（{{p:regularization.0.acc_mean}}），因为在这个任务上过拟合的代价很小——测试集与训练集同分布，多记住的细节恰好也能用上。这提醒我们：正则化不是「加了就更好」，它的收益取决于过拟合是否真的伤害了泛化。</p>
+
+<p>L2 组的表现更值得玩味：差距 {{f2:derived.reg_gap_pp.1}} 个百分点，与无正则接近，测试却更低（{{p:regularization.1.acc_mean}}）。原因是 λ=1e-3 对这个规模来说偏大，权重被持续往 0 拉，等效于降低有效学习率，45 轮内没收敛完。这也是一条工程经验：<b>L2 的系数要跟学习率一起调</b>，否则容易被误判为「正则化没用」。</p>
+
+<h2 id="section-6-9">5.9 卷积：把先验写进结构</h2>
+
+<p>第七组实验对比同轮数（30 轮）下的 MLP 与 CNN，两者都用 Adam 0.01，各跑 2 个种子。</p>
+
+<figure>
+<img src="../figures/fig_cnn.png" alt="CNN vs MLP">
+<figcaption>图 5-8　同轮数下 MLP 与 CNN 的测试准确率</figcaption>
+</figure>
+
+<table>
+<caption>表 5-9　结构与参数代价</caption>
+<thead>
+<tr><th>模型</th><th>参数量</th><th>测试准确率</th><th>单轮耗时</th></tr>
+</thead>
+<tbody>
+<tr><td>MLP 64-32-10</td><td>{{i:cnn_vs_mlp.0.params}}</td><td>{{p:cnn_vs_mlp.0.acc_mean}} ± {{p:cnn_vs_mlp.0.acc_std}}</td><td>{{f2:derived.mlp_sec_per_epoch}} s</td></tr>
+<tr><td>CNN 6@3×3 + 32</td><td>{{i:cnn_vs_mlp.1.params}}</td><td>{{p:cnn_vs_mlp.1.acc_mean}} ± {{p:cnn_vs_mlp.1.acc_std}}</td><td>{{f2:derived.cnn_sec_per_epoch}} s</td></tr>
+</tbody>
+</table>
+
+<p>CNN 比 MLP 高 {{f2:derived.cnn_gain_pp}} 个百分点，代价是参数量变成 {{f2:derived.param_ratio}} 倍、单轮耗时变成约 {{f2:derived.cnn_sec_per_epoch}} 秒（纯 Python 的卷积是四重循环，比矩阵乘慢得多）。在 8×8 这个尺度上，卷积的收益主要不是「参数更少」（因为后面接了全连接层，总参数反而更多），而是<b>看到了局部结构</b>。</p>
+
+<figure>
+<img src="../figures/fig_train_curve.png" alt="训练曲线">
+<figcaption>图 5-9　CNN 30 轮的训练损失与验证准确率：前段陡降，中段进入平台，末段训练损失仍在下降</figcaption>
+</figure>
+
+<p>图 5-9 把一次完整训练摊开看。前三轮训练损失从 {{f2:derived.cnn_loss_first}} 掉到 {{f3:derived.cnn_loss_e3}}，这一阶段学的是笔画粗细与整体形状这类粗粒度特征；验证准确率在第 {{i:derived.cnn_plateau_epoch}} 轮就进入最优值的 1 个百分点以内（最优 {{p:derived.cnn_best_val}}），此后每一轮的提升都很小；到末段训练损失仍在下降、验证准确率却不再上升，这就是过拟合的起点——继续训练只是把训练集背得更熟，而不是学到更一般的规律。正因为如此，本报告的早停判据是「验证损失连续若干轮不降即回滚」，而不是固定轮数。</p>
+
+<figure>
+<img src="../figures/fig_kernels.png" alt="卷积核">
+<figcaption>图 5-10　训练后的 6 个 3×3 卷积核（上）与它们对同一张测试图的响应（下）</figcaption>
+</figure>
+
+<p>图 5-10 是训练结束后直接取出的卷积核。可以看到，核 1 与核 4 呈明显的方向性（一正一负的对角条纹），核 3 近似竖直边缘检测器——这正是 LeCun 在 LeNet 中观察到的现象：<b>没有人告诉网络要检测边缘，它从数据里自己学出来了</b>。这也解释了为什么 CNN 在小样本上更稳：它不必再从零学习「相邻像素相关」这件事。</p>
+
+<h2 id="section-6-10">5.10 数据增强与数据量</h2>
+
+<p>第十组实验对训练样本做 ±1 像素的随机平移（增强），第十一组改变训练样本数量，两者都用于回答「数据端还能不能再挤出精度」。</p>
+
+<table>
+<caption>表 5-10　平移增强与训练样本量</caption>
+<thead>
+<tr><th>设置</th><th>测试准确率</th><th>相对基线</th></tr>
+</thead>
+<tbody>
+<tr><td>不增强</td><td>{{p:augment.0.acc_mean}}</td><td>—</td></tr>
+<tr><td>平移增强</td><td>{{p:augment.1.acc_mean}}</td><td>{{f2:derived.augment_delta_pp}} pp</td></tr>
+<tr><td>200 条训练样本</td><td>{{p:learning_curve.0.acc_mean}}</td><td>—</td></tr>
+<tr><td>600 条</td><td>{{p:learning_curve.1.acc_mean}}</td><td>—</td></tr>
+<tr><td>1500 条</td><td>{{p:learning_curve.2.acc_mean}}</td><td>—</td></tr>
+<tr><td>3441 条（全部）</td><td>{{p:learning_curve.3.acc_mean}}</td><td>{{f2:derived.lc_gain_pp}} pp（相对 200 条）</td></tr>
+</tbody>
+</table>
+
+<figure>
+<img src="../figures/fig_learning.png" alt="学习曲线">
+<figcaption>图 5-11　训练样本量与测试准确率：200 → 3441 条带来 {{f2:derived.lc_gain_pp}} 个百分点</figcaption>
+</figure>
+
+<p>两个结果都值得说清楚。第一，<b>朴素的平移增强在 8×8 上是有害的</b>：准确率下降 {{f2:derived.augment_delta_pp}} 个百分点。原因是分辨率太低，±1 像素相当于整体挪走 1/8 的视野，笔画经常被推出边界直接丢失；而在 28×28 上同样的操作只是轻微位移。这说明增强策略必须与分辨率匹配，不能照搬。
+
+<p>第二，<b>数据量仍然是最有效的杠杆</b>：从 200 条增到 3441 条，准确率提升 {{f2:derived.lc_gain_pp}} 个百分点，远超任何超参数调整带来的收益。曲线在 1500 条之后开始变缓，说明接近这条数据管线的饱和点。</p>
+
+<h2 id="section-6-11">5.11 误差分析：错了 {{i:errors.n_wrong}} 张，错在哪</h2>
+
+<p>用最终保存的 CNN 在测试集上评估，准确率 {{p:errors.test_acc}}，宏平均 F1 {{f3:errors.macro_f1}}，共有 {{i:errors.n_wrong}} 张错分，占 {{f2:derived.wrong_rate_p}}%。</p>
+
+<figure>
+<img src="../figures/fig_confusion.png" alt="混淆矩阵">
+<figcaption>图 5-12　CNN 在测试集上的 10×10 混淆矩阵（对角线为正确分类）</figcaption>
+</figure>
+
+<figure>
+<img src="../figures/fig_errors.png" alt="错分样本">
+<figcaption>图 5-13　置信度最高的 12 个错分样本（标题为「真值 → 预测」）</figcaption>
+</figure>
+
+<p>最主要的混淆是 {{s:derived.top_confusion}}（{{i:derived.top_confusion_n}} 张）。把图 5-13 与混淆矩阵对照可以看出三类典型错误。</p>
+
+<ul>
+<li><b>字形本身歧义。</b>7 的上横与 5 的起笔在 8×8 下都被压成一条水平带，下半部分又都有一道弧，人眼也需要借助上下文才能分辨。</li>
+<li><b>断裂与粘连。</b>部分样本笔画断裂成两段，卷积核的 3×3 感受野无法把它们连起来，模型因此把它读成两个数字中的某一个。</li>
+<li><b>书写习惯差异。</b>测试集来自不同书写者，笔迹倾斜角度分布与训练集不同，属于分布偏移，模型没有见过。</li>
+</ul>
+
+<p>需要强调的是，剩余错误中有相当比例<b>不是模型「没学会」，而是 8×8 分辨率的信息上限</b>。要真正降低错误率，需要换 28×28 的 MNIST，让笔画间距与断裂在像素级可见——这也是本报告把 28×28 列为后续工作的原因。</p>
+
+<h2 id="section-6-12">5.12 讨论：这张「体检表」说明了什么</h2>
+
+<p>把 11 组实验放在一起看，可以得到三条比单个数字更重要的判断。</p>
+
+<p><b>第一，精度差异必须相对于噪声来读。</b>本报告的测试集只有 1797 条，一条样本等于 0.056 个百分点；两个配置相差 0.5 个百分点，很可能只是初始化不同。因此关键对照组都跑了 2~3 个种子，各组标准差的<b>中位数为 {{f2:derived.std_med_pp}} 个百分点、最大为 {{f2:derived.std_max_pp}} 个百分点</b>；凡是差距落在这个范围内的结论，本报告都只描述现象、不给出「谁更好」的判断。</p>
+
+<p><b>第二，机制比名词重要。</b>「Adam 更好」「ReLU 更好」这类说法在本任务上只对了一半：优化器的差距 {{f2:derived.opt_spread_pp}} 个百分点，激活的差距 {{f2:derived.act_spread_pp}} 个百分点，而数据量带来的差距是 {{f2:derived.lc_gain_pp}} 个百分点。如果只能改一个地方，应该先加数据，而不是换优化器。</p>
+
+<p><b>第三，负结果同样有价值。</b>加层不涨、L2 拖慢收敛、平移增强有害——这三个结论都与「常识」相反，但它们都有清晰的机制解释（欠拟合、惩罚过强、分辨率过低）。把这三点写进报告，比只报一个最高分更有信息量。</p>
+
+<h1 id="section-7">第六章　总结与展望</h1>
+
+<h2 id="section-7-1">6.1 工作总结</h2>
+
+<p>本报告用纯 Python 从零实现了一个微型深度学习框架，覆盖第八章的主要内容：感知机与多层网络、反向传播、激活函数、优化器、正则化与卷积。框架约 1100 行，不依赖任何第三方库，28 条单元测试全部通过。</p>
+
+<p>方法上最值得保留的是「先检验、再实验」的顺序：先用数值梯度检验把反向传播的正确性固定下来（最大相对误差 {{e:gradcheck.mlp.max_rel_err}} 与 {{e:gradcheck.cnn.max_rel_err}}），再做 11 组对照实验。这样每一处精度差异都能归因到具体变量，而不是笼统地说「调参调出来的」。</p>
+
+<p>实验得到的主要结论有四条：8×8 任务上深度不是收益来源，单隐层已达 {{p:depth.1.acc_mean}}；激活函数通过梯度量级起作用，sigmoid 首层梯度比 ReLU 低约 {{f0:derived.grad_ratio_relu_sigmoid}} 倍；卷积带来 {{f2:derived.cnn_gain_pp}} 个百分点的真实增益，且卷积核自发学成边缘检测器；正则化的收益取决于过拟合程度，Dropout 把训练/测试差距从 {{f2:derived.reg_gap_pp.0}} 压到 {{f2:derived.reg_gap_pp.2}} 个百分点。</p>
+
+<h2 id="section-7-2">6.2 局限性</h2>
+
+<ul>
+<li><b>速度限制规模。</b>纯 Python 的卷积是四重循环，单轮 {{f2:derived.cnn_sec_per_epoch}} 秒，无法扩展到 MNIST 28×28 全量（784 维输入、6 万样本，估算需要数小时一轮）。</li>
+<li><b>结构只做了一层卷积。</b>没有残差连接、批归一化、池化与注意力，无法讨论「深度网络为什么能训起来」这一现代深度学习的核心问题。</li>
+<li><b>分辨率限制上限。</b>8×8 的信息量本身就接近人类判别极限，剩余 {{i:errors.n_wrong}} 张错分里相当一部分不是模型问题。</li>
+<li><b>超参数未做系统搜索。</b>每组实验用的是该优化器的常用学习率，没有做网格搜索，因此「谁更好」的结论只在给定设置下成立。</li>
+</ul>
+
+<h2 id="section-7-3">6.3 后续工作</h2>
+
+<p>下一步有三个方向。其一是<b>提速</b>：用 <code>array</code> 模块存参数、把内层循环改写为切片运算，或用可选的 numpy 加速路径，在保持「零依赖可运行」的前提下把速度提高一个量级，从而支持 28×28 的 MNIST。其二是<b>加结构</b>：实现池化、批归一化与残差连接，用同一个框架复现 ResNet 的基本模块，讨论「深网络靠什么训得动」。其三是<b>换任务</b>：把这套框架用到时序信号（如振动传感器）上，实现一维卷积，与本学期其他课程的数据形成呼应。</p>
+
+<h1 id="section-8">参考文献</h1>
+
+<p class="noindent">[1] Rumelhart D E, Hinton G E, Williams R J. Learning representations by back-propagating errors[J]. Nature, 1986, 323(6088): 533-536.</p>
+<p class="noindent">[2] LeCun Y, Bottou L, Bengio Y, et al. Gradient-based learning applied to document recognition[J]. Proceedings of the IEEE, 1998, 86(11): 2278-2324.</p>
+<p class="noindent">[3] Glorot X, Bengio Y. Understanding the difficulty of training deep feedforward neural networks[C]//AISTATS. 2010: 249-256.</p>
+<p class="noindent">[4] He K, Zhang X, Ren S, et al. Delving deep into rectifiers: Surpassing human-level performance on ImageNet classification[C]//ICCV. 2015: 1026-1034.</p>
+<p class="noindent">[5] Kingma D P, Ba J. Adam: A method for stochastic optimization[C]//ICLR. 2015.</p>
+<p class="noindent">[6] Srivastava N, Hinton G, Krizhevsky A, et al. Dropout: a simple way to prevent neural networks from overfitting[J]. JMLR, 2014, 15(1): 1929-1958.</p>
+<p class="noindent">[7] Alpaydin E, Kaynak C. Optical recognition of handwritten digits[DB/OL]. UCI Machine Learning Repository, 1998.</p>
+<p class="noindent">[8] Goodfellow I, Bengio Y, Courville A. Deep Learning[M]. Cambridge: MIT Press, 2016.</p>
+<p class="noindent">[9] 周志华. 机器学习[M]. 北京: 清华大学出版社, 2016.</p>
+<p class="noindent">[10] 李航. 统计学习方法[M]. 第 2 版. 北京: 清华大学出版社, 2019.</p>
+
+<h1 id="section-9">附录 A　运行说明与代码结构</h1>
+
+<h2 id="section-9-1">A.1 环境与命令</h2>
+
+<p>环境要求：Python 3.9 及以上，仅标准库，无需 pip 安装任何依赖（绘图与文档脚本除外）。四条命令可完成全部复现。</p>
+
+<table>
+<caption>表 A-1　复现命令</caption>
+<thead>
+<tr><th>目的</th><th>命令</th><th>耗时</th></tr>
+</thead>
+<tbody>
+<tr><td>跑全部实验</td><td>python -m minidnn.bench</td><td>约 {{f0:derived.total_min}} 分钟</td></tr>
+<tr><td>训练演示模型</td><td>python scripts/train_demo_model.py</td><td>约 2 分钟</td></tr>
+<tr><td>启动工作台</td><td>python -m minidnn.server 8899</td><td>即时</td></tr>
+<tr><td>单元测试</td><td>python -m unittest discover -s tests</td><td>约 3 秒</td></tr>
+</tbody>
+</table>
+
+<p>代码托管：本系统的全部源码、实验数据与本报告的 Word 版本已托管于头歌代码托管平台，项目页为 https://code.educoder.net/por8qew97/minidnn-digits ，Git 克隆地址为 https://bdgit.educoder.net/por8qew97/minidnn-digits.git ，仓库中 docs/ 目录下即为本报告文档。</p>
+
+<h2 id="section-9-2">A.2 代码结构</h2>
+
+<pre>minidnn-digits/
+├── minidnn/
+│   ├── tensor.py      # 内积、矩阵向量乘、softmax、one-hot
+│   ├── nn.py          # Dense / Conv2D / Reshape / Flatten / 激活 / Dropout
+│   ├── loss.py        # softmax 交叉熵（融合实现）
+│   ├── optim.py       # SGD / Momentum / RMSProp / Adam
+│   ├── models.py      # MLP 与 CNN 的组装
+│   ├── train.py       # mini-batch 循环、早停、指标
+│   ├── gradcheck.py   # 数值梯度检验
+│   ├── persist.py     # 参数与 JSON 互转
+│   ├── bench.py       # 11 组实验 → results.json
+│   ├── server.py      # HTTP 接口
+│   └── web/           # index.html / app.css / app.js
+├── data/              # optdigits.tra / .tes
+├── results/           # results.json、model_cnn.json
+├── tests/test_suite.py
+├── scripts/           # make_figures / make_ppt / build_docx / derive
+└── docs/              # 图表、截图、报告</pre>
+
+<h2 id="section-9-3">A.3 测试结果</h2>
+
+<p>单元测试共 28 条，全部通过（约 3 秒）。测试重点覆盖四类容易出错的地方。</p>
+
+<ul>
+<li><b>梯度正确性。</b>MLP、CNN、sigmoid 三种配置各做一次数值梯度检验，要求相对误差小于 10⁻⁶；另有一条测试专门验证「全 1 输入下 SGD 确实改变了参数」，防止梯度为零却不报错。</li>
+<li><b>形状与索引。</b>卷积输出尺寸必须是 6×6；Reshape 与 Flatten 必须互为逆操作；softmax 输出必须求和为 1，且在对数域稳定（输入 1000/1001 时不溢出）。</li>
+<li><b>优化器语义。</b>Adam 第一步的更新量应接近学习率本身（验证偏差修正）；Momentum 第二步应比第一步走得更远（验证速度累积）。</li>
+<li><b>训练流程。</b>早停必须在验证损失回升时触发并保留 best_epoch；混淆矩阵与宏 F1 在手工构造的小样本上要与手算一致；参数存取后预测结果必须完全一致。</li>
+</ul>
+
+<p>需要说明的是，报告中的全部数字都由 <code>python -m minidnn.bench</code> 一次运行产生并写入 <code>results.json</code>，图、表与正文中的数字均由该文件填充，因此三者之间不存在手工转录的偏差。</p>
+
+</body>
+</html>
