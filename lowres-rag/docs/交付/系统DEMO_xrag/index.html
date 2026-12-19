@@ -126,7 +126,7 @@ const SYS_NOTE = {
   llm_rag_ft: "用本文对比微调后的编码器检索。",
   llm_rag_ft_maxsim: "微调编码器 + 句级 late interaction 重排。"
 };
-let DATA = null, curLang = "all", curSys = "dense_ft", curItem = null;
+let DATA = null, curLang = "all", curSys = "llm_rag_ft", curItem = null;
 
 function pickItem(){
   const pool = DATA.items.filter(d => curLang === "all" || d.lang === curLang);
@@ -141,6 +141,7 @@ function render(){
   document.getElementById("qen").textContent = "英译：" + d.question_en;
   document.getElementById("gold").textContent = "参考答案：" + (d.gold || []).join(" / ");
 
+  if (!d.systems[curSys]) curSys = Object.keys(d.systems)[0];
   const tabs = document.getElementById("tabs");
   tabs.innerHTML = "";
   Object.keys(SYS_NAME).forEach(k => {
